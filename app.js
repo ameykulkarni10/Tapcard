@@ -385,6 +385,56 @@ async function openBackground(){
   $('bgdl').onclick = () => cv.toBlob(b => download('TapCard_background_'+safeName(p.name)+'.png', b), 'image/png');
 }
 
+
+// ---------- wallet helper + lock screen ----------
+function qrPng(p, size){
+  const cv = document.createElement('canvas'); cv.width = cv.height = size; const x = cv.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, size, size);
+  const m = Math.round(size * 0.08); qrCanvasDraw(x, cardLink(p), m, m, size - 2*m);
+  return cv;
+}
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const WALLET_STEPS = {
+  apple: ['Download your QR image below (it saves to Photos or Files).', 'Install the free <b>Pass2U Wallet</b> app from the App Store.', 'Tap <b>+</b>, choose to read the barcode <b>from a photo</b>, and pick your QR image.', 'Type your name as the card title, choose a colour, then tap <b>Add to Apple Wallet</b>.', 'Open Wallet and show the pass. People scan it to get your TapCard.'],
+  google: ['Download your QR image below.', 'Open <b>Google Wallet</b> → <b>Add to Wallet</b> → <b>Everything else</b> → <b>Photo</b>, and pick your QR image. (If that option isn\'t shown in your country, use the free <b>Pass2U Wallet</b> app from Google Play instead.)', 'Name it "My visiting card" and save.', 'Open Wallet and show the pass. People scan it to get your TapCard.'],
+};
+function openWallet(){
+  const p = card();
+  if(!hasProfile()){ msg('cardmsg','Add your name first.', true); return; }
+  const cv = qrPng(p, 1024), url = cv.toDataURL('image/png');
+  const steps = k => '<ol class="steps">' + WALLET_STEPS[k].map(s => '<li>'+s+'</li>').join('') + '</ol>';
+  openDlg('<h3>Save to Wallet</h3><p class="hint">Keep your card QR in Apple Wallet or Google Wallet, ready to show at any event.</p>' +
+    '<div class="tabs2"><button type="button" data-w="apple" aria-pressed="'+isIOS+'">iPhone</button><button type="button" data-w="google" aria-pressed="'+!isIOS+'">Android</button></div>' +
+    '<div id="wsteps">'+steps(isIOS ? 'apple' : 'google')+'</div>' +
+    '<img class="vbg tall" alt="Your card QR code" src="'+url+'" style="max-width:200px"><div class="acts"><button class="pri" id="wdl">Download QR image</button></div>');
+  $('dlgbody').querySelectorAll('[data-w]').forEach(b => b.onclick = () => { $('dlgbody').querySelectorAll('[data-w]').forEach(o => o.setAttribute('aria-pressed', o === b)); $('wsteps').innerHTML = steps(b.dataset.w); });
+  $('wdl').onclick = () => cv.toBlob(b => download('TapCard_QR_'+safeName(p.name)+'.png', b), 'image/png');
+}
+async function drawLock(p){
+  const [, , c1, c2, ink, sub] = themeOf(p), W = 1179, H = 2556;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  const g = x.createLinearGradient(0, 0, W*0.4, H); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const r = x.createRadialGradient(W*0.9, H*0.05, 0, W*0.9, H*0.05, W*1.1); r.addColorStop(0, '#ffffff26'); r.addColorStop(1, '#ffffff00'); x.fillStyle = r; x.fillRect(0, 0, W, H);
+  try{ await document.fonts.load('800 80px Manrope'); }catch(e){}
+  const font = (w, s) => w + ' ' + s + 'px Manrope, Arial, sans-serif';
+  // keep the top ~38% clear for the lock-screen clock
+  const s = 640, qx = (W - s)/2, qy = 1080;
+  x.fillStyle = '#fff'; roundRect(x, qx - 48, qy - 48, s + 96, s + 96, 56); x.fill();
+  qrCanvasDraw(x, cardLink(p), qx, qy, s);
+  x.textAlign = 'center';
+  x.fillStyle = ink; x.font = font(800, 76); x.fillText(p.name || '', W/2, qy + s + 200);
+  x.fillStyle = sub; x.font = font(500, 44); x.fillText([p.title, p.org].filter(Boolean).join(' · '), W/2, qy + s + 270, W - 120);
+  x.font = font(600, 38); x.fillText('Scan to save my contact', W/2, qy - 110);
+  return cv;
+}
+async function openLock(){
+  const p = card();
+  if(!hasProfile()){ msg('cardmsg','Add your name first.', true); return; }
+  const cv = await drawLock(p), url = cv.toDataURL('image/png');
+  openDlg('<h3>Lock screen QR</h3><p class="hint">Set this as your lock-screen wallpaper. At an event, just wake your phone and let people scan. iPhone: open the image in Photos → Share → <b>Use as Wallpaper</b>. Android: Photos → ⋮ → <b>Use as</b> → Wallpaper.</p><img class="vbg tall" alt="Lock screen wallpaper preview" src="'+url+'"><div class="acts"><button class="pri" id="lkdl">Download wallpaper</button></div>');
+  $('lkdl').onclick = () => cv.toBlob(b => download('TapCard_lockscreen_'+safeName(p.name)+'.png', b), 'image/png');
+}
+
 // ---------- exports ----------
 const csvCell = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
 function exportCsv(){
@@ -445,6 +495,8 @@ $('nfc').addEventListener('click', async () => {
 $('mysave').addEventListener('click', () => { if(hasProfile()) saveVcf(card()); else msg('cardmsg','Add your name first.', true); });
 $('t-sig').addEventListener('click', openSignature);
 $('t-bg').addEventListener('click', openBackground);
+$('t-wallet').addEventListener('click', openWallet);
+$('t-lock').addEventListener('click', openLock);
 
 // ---------- wiring: recipient ----------
 $('v-save').addEventListener('click', () => { saveVcf(S.viewing); msg('viewmsg','Opening your phone\'s contacts…'); });

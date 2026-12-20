@@ -180,6 +180,9 @@ dialog[open]{animation:up .3s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transf
 .dl h3{font-size:22px;padding-inline-end:44px}
 .dl .x{position:absolute;top:14px;right:14px;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:var(--field);color:var(--ink);font-size:20px}
 .sigbox{margin-top:14px;padding:16px;border-radius:16px;background:#fff;border:1px solid #e6e9e6;color:#222;overflow:auto}
+.steps{margin:14px 0 0;padding-inline-start:22px;display:grid;gap:6px;font-size:15px}.steps b{font-weight:700}
+.tabs2{display:flex;gap:6px;margin-top:14px}.tabs2 button{min-height:36px;padding:0 14px;font-size:13px;background:var(--field);color:var(--mute);border:1px solid var(--line)}.tabs2 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.vbg.tall{max-width:260px;margin-inline:auto}
 .vbg{width:100%;border-radius:14px;margin-top:14px;display:block;box-shadow:var(--shadow)}
 .prog{height:8px;border-radius:4px;background:var(--field);overflow:hidden;margin-top:12px}
 .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#14866d,#7fd6b8);transition:width .3s}
@@ -264,6 +267,8 @@ details.edit[open] summary{margin-bottom:10px}
       <div class="tools">
         <button type="button" class="tool" id="t-sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>Email signature<small>For Gmail &amp; Outlook</small></span></button>
         <button type="button" class="tool" id="t-bg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/></svg><span>Virtual background<small>For Teams &amp; Zoom</small></span></button>
+        <button type="button" class="tool" id="t-wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 10h-5a2 2 0 0 0 0 4h5z"/></svg><span>Save to Wallet<small>Apple &amp; Google Wallet</small></span></button>
+        <button type="button" class="tool" id="t-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><rect x="9" y="11" width="6" height="6" rx="1"/><path d="M10 6h4"/></svg><span>Lock screen QR<small>Phone wallpaper</small></span></button>
       </div>
     </div>
 
