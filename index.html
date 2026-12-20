@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TapCard">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f9,#070c16);--surf:light-dark(#ffffff,#0f1727);--ink:light-dark(#0b1830,#eef2f8);--mute:light-dark(#66718a,#93a0b8);--line:light-dark(#e2e7ef,#1f2a3d);--field:light-dark(#f6f8fb,#0b1322);--em:#0b5cc4;--em2:#0a2246;--mint:#d7e6ff;--accent:#e2c9a0;--shadow:0 1px 2px #0000000d,0 12px 32px -12px #0a1f4433}
 *{box-sizing:border-box;min-width:0}
@@ -203,6 +203,50 @@ details.edit[open] summary{margin-bottom:10px}
 .mode button[aria-pressed=true]{background:var(--surf);color:var(--ink);box-shadow:0 1px 3px #0000001f}
 @media(max-width:440px){header p{display:none}}
 .mode button.auto{width:auto;padding:0 10px;font-size:12px;font-weight:700;letter-spacing:.06em}
+
+.card .ar{font-family:"IBM Plex Sans Arabic",sans-serif;font-size:15px;color:var(--sub);margin-top:2px;direction:rtl;text-align:start}
+.card[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-serif}
+.card[dir=rtl] h2{font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:600;letter-spacing:0}
+.card[dir=rtl] ul{direction:ltr;justify-content:flex-end}
+input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-serif}
+.langs{display:flex;justify-content:center;margin:-4px 0 14px}
+.langs .mode button{width:auto;padding:0 14px;font-size:13px;font-weight:700}
+.evbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;padding:12px 14px;border-radius:16px;background:var(--surf);border:1px solid var(--line);box-shadow:var(--shadow);font-size:15px}
+.evbar.on{background:light-dark(#e9f1fe,#0f1d36);border-color:light-dark(#bcd4ff,#1d3a66)}
+.evbar .dot{width:10px;height:10px;border-radius:50%;background:#2fb36d;box-shadow:0 0 0 4px #2fb36d33;flex:none}
+.evbar b{font-weight:700}
+.evbar .sp{flex:1}.evbar>span:nth-child(2){flex:1 1 180px}
+.evbar button{min-height:36px;padding:0 14px;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
+.stat b{display:block;font-family:"Libre Baskerville",Georgia,serif;font-size:28px;font-weight:400;line-height:1.1;color:var(--ink)}
+.stat span{font-size:13px;color:var(--mute);font-weight:600}
+.stat.due b{color:light-dark(#c2410c,#ffb39f)}
+.byev{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:16px;box-shadow:var(--shadow);display:grid;gap:8px}
+.byev h4{margin:0 0 2px;font-size:13px;color:var(--mute);letter-spacing:.12em;text-transform:uppercase}
+.byev button{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;align-items:center;gap:10px;min-height:30px;padding:0;background:none;color:var(--ink);font-size:14px;font-weight:600;text-align:start;letter-spacing:0;border-radius:6px}
+.byev button span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.byev i{display:block;height:10px;border-radius:5px;background:linear-gradient(90deg,#2f80ed,#0b5cc4)}
+.byev em{font-style:normal;color:var(--mute);font-size:13px}
+.done{font-size:13px;font-weight:600;color:light-dark(#1f7a4d,#8fe0b5)}
+.tpls{display:flex;gap:8px;overflow-x:auto;margin:14px 0 10px;padding-bottom:4px}
+.tpls button{flex:none;min-height:36px;padding:0 14px;font-size:13px;background:var(--field);color:var(--mute);border:1px solid var(--line)}
+.tpls button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ph{font-size:12px;color:var(--mute);margin-top:6px}
+.ph code{background:var(--field);padding:1px 5px;border-radius:5px}
+.tedit{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;margin-top:10px}
+.booth{position:fixed;inset:0;z-index:50;display:grid;place-items:center;text-align:center;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));color:#fff;background:var(--bb,#0a2350)}
+.booth .in{display:grid;gap:14px;justify-items:center;width:min(560px,100%)}
+.booth .q{background:#fff;border-radius:28px;padding:18px;width:min(78vw,56vh,440px);aspect-ratio:1;box-shadow:0 30px 80px -30px #000a}
+.booth .q svg{width:100%;height:100%;display:block}
+.booth h2{font-size:clamp(28px,7vw,44px);font-weight:400}
+.booth .t{color:var(--bs,#b9cdf0);font-size:clamp(16px,4vw,20px)}
+.booth .cta{font-size:clamp(15px,4vw,18px);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.booth .ev{display:inline-block;padding:4px 14px;border-radius:999px;border:1px solid #ffffff40;font-size:14px}
+.booth .x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;background:#ffffff1f;color:#fff;font-size:22px}
+.booth .nav2{display:flex;gap:10px}
+.booth .nav2 button{min-height:40px;background:#ffffff1f;color:#fff;font-size:14px}
 </style>
 </head>
 <body>
@@ -225,6 +269,7 @@ details.edit[open] summary{margin-bottom:10px}
 <!-- ============ Recipient view (opened from QR / NFC / link) ============ -->
 <section id="v-view" hidden>
   <p class="intro">A digital visiting card was shared with you</p>
+  <div class="langs" id="vlangs" hidden><div class="mode" role="group" aria-label="Card language"><button type="button" data-l="en" aria-pressed="true">English</button><button type="button" data-l="ar" aria-pressed="false">عربي</button></div></div>
   <div class="card fade" id="vcard"></div>
   <p class="bio" id="vbio" hidden></p>
   <div class="links" id="vlinks"></div>
@@ -287,6 +332,8 @@ details.edit[open] summary{margin-bottom:10px}
         <button type="button" class="tool" id="t-bg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/></svg><span>Virtual background<small>For Teams &amp; Zoom</small></span></button>
         <button type="button" class="tool" id="t-wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 10h-5a2 2 0 0 0 0 4h5z"/></svg><span>Save to Wallet<small>Apple &amp; Google Wallet</small></span></button>
         <button type="button" class="tool" id="t-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><rect x="9" y="11" width="6" height="6" rx="1"/><path d="M10 6h4"/></svg><span>Lock screen QR<small>Phone wallpaper</small></span></button>
+        <button type="button" class="tool" id="t-booth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 21h8M12 16v5M8 8h3v3H8zM13 8h3M13 11h3"/></svg><span>Booth mode<small>Full-screen QR</small></span></button>
+        <button type="button" class="tool" id="t-backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Backup &amp; restore<small>Move to a new phone</small></span></button>
       </div>
     </div>
 
@@ -315,6 +362,12 @@ details.edit[open] summary{margin-bottom:10px}
         <label>Instagram<input id="p-ig" placeholder="@handle"></label>
         <label>X<input id="p-x" placeholder="@handle"></label>
       </div>
+      <p class="sect">Arabic (optional)</p>
+      <label>الاسم — Name in Arabic<input id="p-na" dir="rtl" lang="ar" placeholder="مثال: سارة المنصوري"></label>
+      <div class="two">
+        <label>المسمى الوظيفي — Job title<input id="p-ta" dir="rtl" lang="ar"></label>
+        <label>الشركة — Company<input id="p-oa" dir="rtl" lang="ar"></label>
+      </div>
       <p class="sect">About</p>
       <label>Short bio<textarea id="p-bio" rows="3" maxlength="160" placeholder="One or two lines about what you do"></textarea></label>
       <p class="hint">Stored only on this phone and inside your card link. No account, no server.</p>
@@ -325,6 +378,7 @@ details.edit[open] summary{margin-bottom:10px}
 
 <!-- ============ Scan ============ -->
 <section id="v-scan" hidden>
+  <div class="evbar" id="evbar"></div>
   <div class="grid">
     <div class="drop">
       <h3>Scan a card</h3>
@@ -373,12 +427,16 @@ details.edit[open] summary{margin-bottom:10px}
     <button class="sec" id="exportcsv">Export CSV</button>
     <button class="sec" id="exportall">Export .vcf</button>
   </div>
+  <div class="stats" id="stats"></div>
+  <div class="byev" id="byev" hidden></div>
   <div class="filters" id="filters"></div>
   <div class="list" id="list"></div>
   <div class="msg" id="listmsg" role="status"></div>
 </section>
 </main>
 
+<div class="booth" id="booth" hidden role="dialog" aria-label="Booth mode"></div>
+<input type="file" id="restore" accept="application/json,.json" hidden>
 <dialog id="dlg"><div class="dl" id="dlgbody"></div></dialog>
 
 <nav class="tabbar" id="nav" aria-label="Main">

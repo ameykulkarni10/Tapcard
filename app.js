@@ -5,8 +5,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const KEY = 'tapcard';
 
 // Fields carried in a card link (short keys keep the QR small)
-const F = ['name','title','org','tel','wa','email','url','adr','li','ig','x','bio','t'];
-const FORM = ['label','name','title','org','tel','wa','email','url','adr','li','ig','x','bio'];
+const F = ['name','title','org','tel','wa','email','url','adr','li','ig','x','bio','t','na','ta','oa'];
+const FORM = ['label','name','title','org','tel','wa','email','url','adr','li','ig','x','bio','na','ta','oa'];
 
 // [id, label, gradient start, gradient end, text, subtext, brand colour]
 const THEMES = [
@@ -25,7 +25,13 @@ const THEMES = [
 const theme = p => THEMES.some(t => t[0] === p.t) ? p.t : 'navy';
 const themeOf = p => THEMES.find(t => t[0] === theme(p));
 
-let S = {cards:[], active:0, contacts:[], pending:null, viewing:null, filter:''};
+const DEFAULT_TPL = [
+  {id:'t1', name:'Nice to meet you', text:'Hi {first}, it was great meeting you{at_event}. Here is my digital card so you have my details:\n{mycard}\n\nBest regards,\n{myname}'},
+  {id:'t2', name:'Set up a call', text:'Hi {first}, thanks again for the chat{at_event}. Would you have 20 minutes next week for a quick call to continue our discussion?\n\nBest regards,\n{myname}\n{mycard}'},
+  {id:'t3', name:'Send details', text:'Hi {first}, as promised, here are more details on what we discussed{at_event}. Happy to answer any questions.\n\nBest regards,\n{myname}\n{mycard}'},
+  {id:'t4', name:'عربي', text:'مرحباً {first}، سعدت بلقائك{at_event_ar}. هذه بطاقتي الرقمية:\n{mycard}\n\nمع أطيب التحيات،\n{myname}'},
+];
+let S = {cards:[], active:0, contacts:[], pending:null, viewing:null, filter:'', event:{name:'', on:false}, templates:DEFAULT_TPL, vlang:'en'};
 const card = () => S.cards[S.active];
 
 // ---------- storage ----------
@@ -37,12 +43,14 @@ function load(){
       if(d.cards) { S.cards = d.cards; S.active = d.active || 0; }
       else if(d.profile) S.cards = [{id:uid(), label:'Work', ...d.profile}];   // older versions
       S.contacts = d.contacts || [];
+      if(d.event) S.event = d.event;
+      if(Array.isArray(d.templates) && d.templates.length) S.templates = d.templates;
     }
   }catch(e){}
   if(!S.cards.length) S.cards = [{id:uid(), label:'Work'}];
   if(S.active >= S.cards.length) S.active = 0;
 }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify({cards:S.cards, active:S.active, contacts:S.contacts})); }catch(e){} }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify({cards:S.cards, active:S.active, contacts:S.contacts, event:S.event, templates:S.templates})); }catch(e){} }
 
 // ---------- card link ----------
 const b64e = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -84,7 +92,7 @@ function vcard(p){
   if(p.ig) L.push('URL;TYPE=Instagram:'+ve(href.ig(p.ig)));
   if(p.x) L.push('URL;TYPE=X:'+ve(href.x(p.x)));
   if(p.adr) L.push('ADR;TYPE=WORK:;;'+ve(p.adr)+';;;;');
-  const note = [p.bio, p.event && ('Met at '+p.event), p.note].filter(Boolean).join('\n');
+  const note = [[p.na, p.ta, p.oa].filter(Boolean).join(' — '), p.bio, p.event && ('Met at '+p.event), p.note].filter(Boolean).join('\n');
   if(note) L.push('NOTE:'+ve(note));
   L.push('END:VCARD'); return L.join('\r\n');
 }
@@ -123,11 +131,16 @@ function linkify(x, kind){
   return '<a href="'+esc(href[k](x))+'"'+(ext ? ' target="_blank" rel="noopener"' : '')+'>'+esc(x)+'</a>';
 }
 const initials = n => (n || '').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w => w[0].toUpperCase()).join('') || 'TC';
-function cardHtml(p){
+const hasAr = p => !!(p.na || p.ta || p.oa);
+function cardHtml(p, lang){
+  const ar = lang === 'ar' && hasAr(p);
+  const name = ar ? (p.na || p.name) : p.name, title = ar ? (p.ta || p.title) : p.title, org = ar ? (p.oa || p.org) : p.org;
   const rows = [['tel',p.tel],['email',p.email],['url',p.url]].filter(r => r[1]).map(([k,v]) => '<li>'+linkify(v,k)+'</li>').join('');
-  return '<div class="hd"><span class="mono">'+esc(initials(p.name))+'</span>'+(p.org ? '<span class="chip">'+esc(p.org)+'</span>' : '')+'</div>' +
-    '<div><h2>'+esc(p.name || 'Your name')+'</h2><div class="role">'+esc(p.title || (p.org ? '' : 'Job title · Company'))+'</div><ul>'+rows+'</ul></div>';
+  return '<div class="hd"><span class="mono">'+esc(initials(p.name))+'</span>'+(org ? '<span class="chip">'+esc(org)+'</span>' : '')+'</div>' +
+    '<div><h2>'+esc(name || (ar ? 'الاسم' : 'Your name'))+'</h2>' + (!ar && p.na ? '<div class="ar">'+esc(p.na)+'</div>' : '') +
+    '<div class="role">'+esc(title || (org ? '' : 'Job title · Company'))+'</div><ul>'+rows+'</ul></div>';
 }
+function paint(el, p, lang){ el.dataset.t = theme(p); el.dir = lang === 'ar' && hasAr(p) ? 'rtl' : 'ltr'; el.innerHTML = cardHtml(p, lang); }
 const ICON = {
   tel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
   email:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
@@ -160,8 +173,8 @@ function renderThemes(){
 }
 function renderCard(){
   const p = card(), t = theme(p);
-  $('preview').dataset.t = t; $('back').dataset.t = t;
-  $('preview').innerHTML = cardHtml(p);
+  $('back').dataset.t = t;
+  paint($('preview'), p);
   if(hasProfile()) $('qrbox').innerHTML = qrSvg(cardLink(p));
   else { $('flip').classList.remove('on'); $('fliplabel').textContent = 'Show my QR'; }
 }
@@ -175,6 +188,7 @@ function renderList(){
   if(S.filter && !events.includes(S.filter)) S.filter = '';
   $('filters').innerHTML = events.length ? ['<button type="button" data-f="" aria-pressed="'+(!S.filter)+'">All</button>'].concat(events.map(e => '<button type="button" data-f="'+esc(e)+'" aria-pressed="'+(S.filter===e)+'">'+esc(e)+'</button>')).join('') : '';
   $('events').innerHTML = events.map(e => '<option value="'+esc(e)+'">').join('');
+  renderStats(events);
   const rows = S.contacts.filter(c => contactMatches(c, q));
   $('count').textContent = S.contacts.length ? (S.contacts.length > 99 ? '99+' : S.contacts.length) : '';
   $('list').innerHTML = rows.length ? rows.map(c =>
@@ -182,9 +196,9 @@ function renderList(){
     (c.event ? '<span class="tag">'+esc(c.event)+'</span>' : '') +
     '<div class="c">'+[['tel',c.tel],['email',c.email]].filter(r => r[1]).map(([k,v]) => linkify(v,k)).join('<br>')+'</div>' +
     (c.note ? '<div class="n">'+esc(c.note)+'</div>' : '') +
-    (c.remindAt ? '<div class="rem">Follow up '+esc(fmtDate(c.remindAt))+'</div>' : '') +
+    (c.followedAt ? '<div class="done">✓ Followed up '+esc(fmtDate(c.followedAt))+'</div>' : c.remindAt ? '<div class="rem">Follow up '+esc(fmtDate(c.remindAt))+'</div>' : '') +
     '<div class="r">Saved '+esc(fmtDate(c.at))+'</div>' +
-    '<div class="acts"><button class="sec" data-a="vcf" data-id="'+esc(c.id)+'">Save to phone</button><button class="sec" data-a="rem" data-id="'+esc(c.id)+'">Remind me</button><button class="sec" data-a="edit" data-id="'+esc(c.id)+'">Edit</button>'+(c.tel || c.wa ? '<button class="sec" data-a="wa" data-id="'+esc(c.id)+'">WhatsApp</button>' : '')+'</div></div>'
+    '<div class="acts"><button class="sec" data-a="vcf" data-id="'+esc(c.id)+'">Save to phone</button><button class="sec" data-a="rem" data-id="'+esc(c.id)+'">Remind me</button><button class="sec" data-a="edit" data-id="'+esc(c.id)+'">Edit</button>'+'<button class="pri" data-a="fu" data-id="'+esc(c.id)+'">Follow up</button></div></div>'
   ).join('') : '<div class="empty">'+(S.contacts.length ? 'No contacts match.' : 'No contacts yet. Tap the Scan button to add someone.')+'</div>';
 }
 
@@ -197,12 +211,14 @@ function show(v){
   for(const s of ['view','card','scan','list']) $('v-'+s).hidden = s !== v;
   window.scrollTo({top:0, behavior:'instant'});
   if(v === 'list') renderList();
+  if(v === 'scan') renderEvbar();
 }
 function route(){
   const p = fromUrl(location.hash);
   if(p){
     S.viewing = p;
-    $('vcard').dataset.t = theme(p); $('vcard').innerHTML = cardHtml(p);
+    S.vlang = 'en'; paint($('vcard'), p, 'en');
+    $('vlangs').hidden = !hasAr(p); $('vlangs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === 'en'));
     $('vbio').hidden = !p.bio; $('vbio').textContent = p.bio || '';
     $('vlinks').innerHTML = linksHtml(p);
     const first = (p.name || '').split(' ')[0];
@@ -222,9 +238,10 @@ function openFound(p, editable){
   S.pending = p;
   for(const f of ['name','title','org','tel','email','url']) $('f-'+f).value = p[f] || '';
   $('fedit').open = !!editable;
+  if(S.event.on && S.event.name) $('s-event').value = S.event.name;
   refreshFound(); pop($('fcard')); $('found').hidden = false;
 }
-function refreshFound(){ const p = S.pending; if(!p) return; for(const f of ['name','title','org','tel','email','url']) p[f] = $('f-'+f).value.trim(); $('fcard').dataset.t = theme(p); $('fcard').innerHTML = cardHtml(p); }
+function refreshFound(){ const p = S.pending; if(!p) return; for(const f of ['name','title','org','tel','email','url']) p[f] = $('f-'+f).value.trim(); paint($('fcard'), p); }
 function handleCode(text){
   const p = fromUrl(text) || parseV(text);
   if(!p){ msg('scanmsg','That QR code isn\'t a contact card.', true); return false; }
@@ -316,7 +333,7 @@ function reminderIcs(c, when){
 }
 function setReminder(c, days){
   const d = new Date(); d.setDate(d.getDate() + Number(days)); d.setHours(9,0,0,0);
-  c.remindAt = d.getTime(); save();
+  c.remindAt = d.getTime(); c.remindSet = Date.now(); save();
   download('Follow_up_'+safeName(c.name)+'.ics', reminderIcs(c, d), 'text/calendar');
 }
 
@@ -436,6 +453,147 @@ async function openLock(){
   $('lkdl').onclick = () => cv.toBlob(b => download('TapCard_lockscreen_'+safeName(p.name)+'.png', b), 'image/png');
 }
 
+
+// ---------- event mode + stats ----------
+const dayStart = (d = new Date()) => { const x = new Date(d); x.setHours(0,0,0,0); return x.getTime(); };
+function renderEvbar(){
+  const el = $('evbar'), on = S.event.on && S.event.name;
+  el.classList.toggle('on', !!on);
+  if(on){
+    const today = S.contacts.filter(c => c.event === S.event.name && c.at >= dayStart()).length;
+    el.innerHTML = '<span class="dot"></span><span>Event mode · <b>'+esc(S.event.name)+'</b> · '+today+' met today</span><span class="sp"></span><button class="sec" type="button" data-ev="edit">Change</button><button class="sec" type="button" data-ev="end">End</button>';
+  } else {
+    el.innerHTML = '<span>At an event? Turn on <b>event mode</b> and every scan is tagged automatically.</span><span class="sp"></span><button class="pri" type="button" data-ev="edit">Start event mode</button>';
+  }
+}
+function openEventDlg(){
+  const past = [...new Set(S.contacts.map(c => c.event).filter(Boolean))];
+  openDlg('<h3>Event mode</h3><p class="hint">Every card you scan or keep is tagged with this event, so you can filter and follow up later.</p><form id="evf" style="margin-top:14px"><label>Event name<input id="ev-name" list="events" placeholder="e.g. GITEX Global — Hall 4" required></label>' +
+    (past.length ? '<div class="tpls">'+past.slice(0,6).map(e => '<button type="button" data-pe="'+esc(e)+'">'+esc(e)+'</button>').join('')+'</div>' : '') +
+    '<div class="acts"><button class="pri" type="submit">Start event mode</button></div></form>');
+  $('ev-name').value = S.event.name || '';
+  $('dlgbody').querySelectorAll('[data-pe]').forEach(b => b.onclick = () => { $('ev-name').value = b.dataset.pe; });
+  $('evf').onsubmit = e => { e.preventDefault(); const n = $('ev-name').value.trim(); if(!n) return; S.event = {name:n, on:true}; save(); dlg.close(); renderEvbar(); if(!$('found').hidden) $('s-event').value = n; };
+}
+$('evbar').addEventListener('click', e => {
+  const b = e.target.closest('[data-ev]'); if(!b) return;
+  if(b.dataset.ev === 'end'){ S.event.on = false; save(); renderEvbar(); } else openEventDlg();
+});
+function renderStats(events){
+  const now = Date.now(), t0 = dayStart(), w0 = dayStart(new Date(now - 6*864e5)), eod = t0 + 864e5;
+  const due = S.contacts.filter(c => c.remindAt && c.remindAt < eod && !(c.followedAt && c.followedAt >= (c.remindSet || 0))).length;
+  const tile = (n, l, cls) => '<div class="stat'+(cls ? ' '+cls : '')+'"><b>'+n+'</b><span>'+l+'</span></div>';
+  $('stats').innerHTML = S.contacts.length ? tile(S.contacts.length,'Contacts') + tile(S.contacts.filter(c => c.at >= t0).length,'Met today') + tile(S.contacts.filter(c => c.at >= w0).length,'This week') + tile(due,'Follow-ups due', due ? 'due' : '') : '';
+  const counts = events.map(e => [e, S.contacts.filter(c => c.event === e).length]).sort((a,b) => b[1] - a[1]).slice(0,6);
+  const max = Math.max(1, ...counts.map(c => c[1]));
+  $('byev').hidden = counts.length < 1;
+  $('byev').innerHTML = '<h4>People met by event</h4>' + counts.map(([e,n]) => '<button type="button" data-f="'+esc(e)+'"><span>'+esc(e)+'</span><span><i style="width:'+Math.max(6, n/max*100).toFixed(0)+'%"></i></span><em>'+n+'</em></button>').join('');
+}
+$('byev').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if(!b) return; S.filter = S.filter === b.dataset.f ? '' : b.dataset.f; renderList(); });
+
+// ---------- follow-up templates ----------
+function fillTpl(text, c){
+  const me = S.cards.find(hasProfile) || {}, first = (c.name || '').trim().split(/\s+/)[0] || '';
+  return text.replace(/\{first\}/g, first).replace(/\{name\}/g, c.name || '').replace(/\{event\}/g, c.event || '')
+    .replace(/\{at_event\}/g, c.event ? ' at ' + c.event : '').replace(/\{at_event_ar\}/g, c.event ? ' في ' + c.event : '')
+    .replace(/\{myname\}/g, me.name || '').replace(/\{mycard\}/g, hasProfile(me) ? cardLink(me) : '');
+}
+function openFollowUp(c, pick){
+  let cur = S.templates.find(t => t.id === pick) || S.templates[0];
+  const canWa = !!digits(c.wa || c.tel), canMail = !!c.email;
+  openDlg('<h3>Follow up with '+esc(c.name || 'contact')+'</h3><div class="tpls" id="tpls"></div>' +
+    '<label>Message<textarea id="fu-text" rows="8"></textarea></label>' +
+    '<div class="acts">' + (canWa ? '<button class="pri" id="fu-wa">Send on WhatsApp</button>' : '') + (canMail ? '<button class="'+(canWa ? 'sec' : 'pri')+'" id="fu-mail">Send by email</button>' : '') + '<button class="sec" id="fu-copy">Copy</button></div>' +
+    '<p class="hint" style="margin-top:14px"><button type="button" class="pill" id="fu-edit">Edit templates</button></p><div class="msg" id="fumsg"></div>');
+  const draw = () => {
+    $('tpls').innerHTML = S.templates.map(t => '<button type="button" data-t="'+esc(t.id)+'" aria-pressed="'+(t === cur)+'">'+esc(t.name)+'</button>').join('');
+    const txt = fillTpl(cur.text, c); $('fu-text').value = txt; $('fu-text').dir = /[\u0600-\u06FF]/.test(cur.text) ? 'rtl' : 'ltr';
+  };
+  draw();
+  $('tpls').onclick = e => { const b = e.target.closest('[data-t]'); if(!b) return; cur = S.templates.find(t => t.id === b.dataset.t); draw(); };
+  const sent = () => { c.followedAt = Date.now(); save(); renderList(); };
+  if(canWa) $('fu-wa').onclick = () => { sent(); location.href = 'https://wa.me/' + digits(c.wa || c.tel) + '?text=' + encodeURIComponent($('fu-text').value); };
+  if(canMail) $('fu-mail').onclick = () => { sent(); location.href = 'mailto:' + c.email + '?subject=' + encodeURIComponent(cur.name === 'عربي' ? 'سعدت بلقائك' : 'Great meeting you' + (c.event ? ' at ' + c.event : '')) + '&body=' + encodeURIComponent($('fu-text').value); };
+  $('fu-copy').onclick = async () => { try{ await navigator.clipboard.writeText($('fu-text').value); sent(); msg('fumsg','Copied. Paste it into any app.'); }catch(e){ msg('fumsg','Select the message and copy it.', true); } };
+  $('fu-edit').onclick = () => openTemplates(c);
+}
+function openTemplates(back){
+  const draw = () => '<h3>Message templates</h3><p class="ph">Use <code>{first}</code> first name, <code>{name}</code>, <code>{at_event}</code> " at GITEX", <code>{myname}</code>, <code>{mycard}</code> your card link.</p>' +
+    S.templates.map(t => '<div class="tedit" data-id="'+esc(t.id)+'"><input value="'+esc(t.name)+'" data-k="name" aria-label="Template name"><textarea rows="4" data-k="text" aria-label="Template text"'+(/[\u0600-\u06FF]/.test(t.text) ? ' dir="rtl"' : '')+'>'+esc(t.text)+'</textarea><button type="button" class="sec" data-del="1" style="justify-self:start;min-height:36px;font-size:13px">Delete</button></div>').join('') +
+    '<div class="acts"><button class="sec" id="tp-add">+ Add template</button><button class="pri" id="tp-save">Save</button><button class="sec" id="tp-reset">Reset to defaults</button></div>';
+  openDlg(draw());
+  const collect = () => { S.templates = [...$('dlgbody').querySelectorAll('.tedit')].map(d => ({id:d.dataset.id, name:d.querySelector('[data-k=name]').value.trim() || 'Template', text:d.querySelector('[data-k=text]').value})); };
+  const bind = () => {
+    $('dlgbody').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if(S.templates.length < 2) return; b.closest('.tedit').remove(); });
+    $('tp-add').onclick = () => { collect(); S.templates.push({id:uid(), name:'New template', text:'Hi {first}, '}); $('dlgbody').innerHTML = '<button type="button" class="x" data-close aria-label="Close">×</button>' + draw(); bind(); };
+    $('tp-save').onclick = () => { collect(); save(); if(back) openFollowUp(back); else dlg.close(); };
+    $('tp-reset').onclick = () => { S.templates = DEFAULT_TPL.map(t => ({...t})); save(); $('dlgbody').innerHTML = '<button type="button" class="x" data-close aria-label="Close">×</button>' + draw(); bind(); };
+  };
+  bind();
+}
+
+// ---------- booth mode ----------
+let wake = null, boothIdx = 0;
+async function keepAwake(){ try{ if('wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); }catch(e){} }
+function drawBooth(){
+  const ready = S.cards.map((c,i) => [c,i]).filter(([c]) => hasProfile(c));
+  const [p] = ready[boothIdx % ready.length], [, , c1, c2, , sub] = themeOf(p);
+  const b = $('booth');
+  b.style.setProperty('--bb', 'linear-gradient(160deg,'+c1+','+c2+')'); b.style.background = 'linear-gradient(160deg,'+c1+','+c2+')';
+  b.style.setProperty('--bs', sub); b.style.color = themeOf(p)[4];
+  b.innerHTML = '<button type="button" class="x" id="bx" aria-label="Close booth mode">×</button><div class="in">' +
+    '<div class="cta">Scan to save my contact</div><div class="q">'+qrSvg(cardLink(p))+'</div>' +
+    '<h2>'+esc(p.name)+'</h2>' + (p.na ? '<div class="t" style="font-family:\'IBM Plex Sans Arabic\',sans-serif" dir="rtl">'+esc(p.na)+'</div>' : '') +
+    '<div class="t">'+esc([p.title, p.org].filter(Boolean).join(' · '))+'</div>' +
+    (S.event.on && S.event.name ? '<span class="ev">'+esc(S.event.name)+'</span>' : '') +
+    (ready.length > 1 ? '<div class="nav2"><button type="button" id="bnext">Switch card ('+esc(p.label || '')+')</button></div>' : '') + '</div>';
+  $('bx').onclick = closeBooth;
+  if(ready.length > 1) $('bnext').onclick = () => { boothIdx++; drawBooth(); };
+}
+async function openBooth(){
+  if(!S.cards.some(hasProfile)){ msg('cardmsg','Add your name first.', true); return; }
+  boothIdx = Math.max(0, S.cards.filter(hasProfile).indexOf(card()));
+  drawBooth(); $('booth').hidden = false; $('nav').hidden = true;
+  try{ await document.documentElement.requestFullscreen?.(); }catch(e){}
+  keepAwake();
+}
+function closeBooth(){
+  $('booth').hidden = true; $('nav').hidden = !$('v-view').hidden;
+  try{ wake?.release(); }catch(e){} wake = null;
+  if(document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if(!$('booth').hidden && document.visibilityState === 'visible') keepAwake(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('booth').hidden) closeBooth(); });
+
+// ---------- backup & restore ----------
+function openBackup(){
+  openDlg('<h3>Backup &amp; restore</h3><p class="hint">Everything lives on this phone. Save a backup file to iCloud Drive, Google Drive or email it to yourself, then restore it on a new phone.</p>' +
+    '<div class="stats" style="margin-top:14px;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="stat"><b>'+S.cards.length+'</b><span>Cards</span></div><div class="stat"><b>'+S.contacts.length+'</b><span>Contacts</span></div><div class="stat"><b>'+S.templates.length+'</b><span>Templates</span></div></div>' +
+    '<div class="acts"><button class="pri" id="bk-save">Download backup</button><button class="sec" id="bk-load">Restore from file</button></div><div class="msg" id="bkmsg"></div>');
+  $('bk-save').onclick = () => {
+    const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    download('TapCard_backup_' + stamp + '.json', JSON.stringify({app:'TapCard', version:1, exported:d.toISOString(), cards:S.cards, active:S.active, contacts:S.contacts, templates:S.templates, event:S.event}, null, 1), 'application/json');
+    msg('bkmsg','Backup downloaded. Keep it somewhere safe.');
+  };
+  $('bk-load').onclick = () => $('restore').click();
+}
+$('restore').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  try{
+    const d = JSON.parse(await f.text());
+    if(d.app !== 'TapCard' || !Array.isArray(d.contacts) || !Array.isArray(d.cards)) throw new Error('not a TapCard backup');
+    const ids = new Set(S.contacts.map(c => c.id)), cids = new Set(S.cards.map(c => c.id));
+    const newContacts = d.contacts.filter(c => c && c.id && !ids.has(c.id));
+    const blank = S.cards.length === 1 && !hasProfile(S.cards[0]);
+    const newCards = d.cards.filter(c => c && c.id && !cids.has(c.id));
+    if(blank && newCards.length){ S.cards = newCards; S.active = Math.min(d.active || 0, newCards.length - 1); } else S.cards.push(...newCards);
+    S.contacts = [...newContacts, ...S.contacts].sort((a,b) => (b.at || 0) - (a.at || 0));
+    if(Array.isArray(d.templates)){ const tids = new Set(S.templates.map(t => t.id)); S.templates.push(...d.templates.filter(t => t && t.id && !tids.has(t.id))); }
+    save(); renderMine(); renderList();
+    msg('bkmsg', 'Restored ' + newCards.length + ' card' + (newCards.length === 1 ? '' : 's') + ' and ' + newContacts.length + ' contact' + (newContacts.length === 1 ? '' : 's') + '. Nothing was overwritten.');
+  }catch(err){ msg('bkmsg','That file isn\'t a TapCard backup.', true); }
+});
+
 // ---------- exports ----------
 const csvCell = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
 function exportCsv(){
@@ -497,6 +655,9 @@ $('mysave').addEventListener('click', () => { if(hasProfile()) saveVcf(card()); 
 $('t-sig').addEventListener('click', openSignature);
 $('t-bg').addEventListener('click', openBackground);
 $('t-wallet').addEventListener('click', openWallet);
+$('t-booth').addEventListener('click', openBooth);
+$('t-backup').addEventListener('click', openBackup);
+$('vlangs').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; S.vlang = b.dataset.l; $('vlangs').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); paint($('vcard'), S.viewing, S.vlang); pop($('vcard')); });
 $('t-lock').addEventListener('click', openLock);
 
 // ---------- wiring: recipient ----------
@@ -504,7 +665,7 @@ $('v-save').addEventListener('click', () => { saveVcf(S.viewing); msg('viewmsg',
 $('v-keep').addEventListener('click', () => {
   const p = S.viewing; if(!p) return;
   if(S.contacts.some(c => c.name === p.name && c.email === p.email && c.tel === p.tel)){ msg('viewmsg','Already in your TapCard contacts.'); return; }
-  S.contacts.unshift({...p, event:'', note:'', at:Date.now(), id:uid()}); save();
+  S.contacts.unshift({...p, event: S.event.on ? S.event.name : '', note:'', at:Date.now(), id:uid()}); save();
   msg('viewmsg','Saved. Find it under Contacts in your TapCard.');
 });
 $('v-own').addEventListener('click', () => { history.replaceState(null, '', base()); route(); });
@@ -548,7 +709,7 @@ $('sf').addEventListener('submit', e => {
   S.contacts.unshift(c); save();
   if(days) setReminder(c, days);
   S.pending = null; $('sf').reset(); $('found').hidden = true;
-  msg('scanmsg', days ? 'Saved. Add the reminder to your calendar when it opens.' : 'Saved to contacts.'); renderList();
+  msg('scanmsg', days ? 'Saved. Add the reminder to your calendar when it opens.' : 'Saved to contacts.'); renderList(); renderEvbar();
 });
 
 // ---------- wiring: contacts ----------
@@ -559,7 +720,7 @@ $('list').addEventListener('click', e => {
   const c = S.contacts.find(k => k.id === b.dataset.id); if(!c) return;
   const a = b.dataset.a;
   if(a === 'vcf') saveVcf(c);
-  if(a === 'wa') window.open('https://wa.me/' + digits(c.wa || c.tel), '_blank', 'noopener');
+  if(a === 'fu') openFollowUp(c);
   if(a === 'rem'){
     openDlg('<h3>Follow up with '+esc(c.name || 'contact')+'</h3><p class="hint">Adds a 9:00 am reminder to your phone calendar.</p><div class="acts">' +
       [['1','Tomorrow'],['3','In 3 days'],['7','Next week'],['14','In 2 weeks']].map(([d,l]) => '<button class="sec" data-days="'+d+'">'+l+'</button>').join('') + '</div>');

@@ -1,5 +1,5 @@
 // Offline support: cache the app shell, then serve cache-first with network update.
-const CACHE = 'tapcard-v8';
+const CACHE = 'tapcard-v9';
 const SHELL = ['./', './index.html', './app.js', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png',
   './qrcode.js',
   './jsQR.js'];
