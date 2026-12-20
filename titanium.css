@@ -1,0 +1,141 @@
+/* Tappio — Liquid Titanium theme. Loaded after the base styles and overrides them. */
+:root{
+  --bg:light-dark(#f2f2f0,#0c0c0d);
+  --surf:light-dark(#ffffff,#18181a);
+  --ink:light-dark(#111111,#f2f2f0);
+  --mute:light-dark(#6b6b69,#9a9a98);
+  --line:light-dark(#e6e6e2,#2a2a2d);
+  --field:light-dark(#f6f6f4,#121214);
+  --em:#ff5b1f;
+  --or:#ff5b1f;
+  --or2:#ff7a45;
+  --dark:light-dark(#111111,#232326);
+  --shadow:0 1px 0 light-dark(#0000000a,#ffffff08),0 18px 36px -28px light-dark(#0000004d,#000000cc);
+}
+html,body{background:var(--bg)}
+body{font-family:Inter,Barlow,system-ui,sans-serif;font-size:16px;letter-spacing:-.005em}
+h1,h2,h3{font-family:Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.035em}
+.aurora{display:none}
+
+/* header */
+header{background:color-mix(in srgb,var(--bg) 86%,transparent);border-bottom:1px solid var(--line)}
+.wm{font-family:Inter,sans-serif!important;font-weight:800!important;font-size:24px!important;letter-spacing:-.05em!important;color:var(--ink)}
+.wm i{font-style:normal;color:var(--or)}
+.logo{background:var(--dark);border-radius:11px;box-shadow:none}
+.logo i{background:linear-gradient(110deg,#d9dbdf,#f7f8fa 40%,#a6a9b0)}
+.mode{background:var(--surf);border-color:var(--line)}
+.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
+
+/* greeting */
+.greet{font:800 clamp(32px,8vw,44px)/1 Inter,sans-serif;letter-spacing:-.05em;margin:4px 0 18px;color:var(--ink)}
+.greet span{color:var(--mute)}
+
+/* surfaces */
+.panel,.item,.stat,.byev,.drop,.links a,.bio,.logorow,.hook,.tool,.crm button,.evbar{background:var(--surf);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:24px}
+.panel>h3::after,.drop>h3::after{background:var(--or);height:3px;width:28px;border-radius:3px}
+.sect{color:var(--or);letter-spacing:.16em}
+
+/* buttons */
+button{border-radius:999px;font-weight:600}
+.pri{background:var(--or);color:#fff;border:0;box-shadow:0 10px 22px -12px #ff5b1fcc}
+.pri:hover{background:var(--or2)}
+.sec,label.btn{background:var(--surf);border:1px solid var(--line);color:var(--ink);border-radius:999px}
+.sec:hover{border-color:var(--ink)}
+.cards button,.filters button,.tpls button{border-radius:999px}
+.cards button[aria-pressed=true],.filters button[aria-pressed=true],.tpls button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cards .add{color:var(--or);border-color:color-mix(in srgb,var(--or) 45%,transparent)}
+input,textarea,select{background:var(--field);border:1px solid var(--line);color:var(--ink);border-radius:16px}
+input:focus,textarea:focus,select:focus{border-color:var(--ink);box-shadow:0 0 0 4px light-dark(#11111114,#ffffff14);background:var(--surf)}
+.pill{background:var(--surf);border-color:var(--line)}
+
+/* tools — bento feel */
+.tool{border-radius:22px;transition:transform .2s}
+.tool:hover{transform:translateY(-2px)}
+.tool svg{background:var(--dark);color:#fff;border-radius:12px}
+#t-pro svg{background:var(--or)}
+.pro{background:var(--or);color:#fff}
+.aibadge{background:var(--or);color:#fff}
+
+/* stats — bento grid */
+.stats{gap:10px}
+.stat{min-height:108px;display:flex;flex-direction:column;justify-content:space-between;border-radius:24px}
+.stat b{font:800 40px/1 Inter,sans-serif;letter-spacing:-.05em;color:var(--ink);font-family:Inter,sans-serif}
+.stat span{font-weight:500}
+.stats .stat:nth-child(1){background:var(--dark);border-color:var(--dark)}
+.stats .stat:nth-child(1) b{color:#fff}.stats .stat:nth-child(1) span{color:#a8a8a6}
+.stats .stat:nth-child(3){background:var(--or);border-color:var(--or)}
+.stats .stat:nth-child(3) b{color:#fff}.stats .stat:nth-child(3) span{color:#ffe0d3}
+.stat.due b{color:var(--or)}
+.byev i{background:var(--ink);height:12px;border-radius:6px}
+.byev h4{color:var(--mute)}
+.tag{background:light-dark(#fff0ea,#ff5b1f26);color:light-dark(#c2410c,#ffb08f)}
+.evbar.on{background:light-dark(#fff3ee,#ff5b1f14);border-color:light-dark(#ffcfbd,#ff5b1f55)}
+.evbar .dot{background:var(--or);box-shadow:0 0 0 4px #ff5b1f33}
+.meetcta{background:var(--dark);color:#fff;border-radius:24px;box-shadow:var(--shadow)}
+.meetcta .mic{background:var(--or)}
+
+/* contacts */
+.item .mono,.who .mono{background:var(--dark);color:#fff}
+.rate{border-radius:999px}
+.rate button{border-radius:999px}
+.rate button[aria-pressed=true][data-r=hot]{background:var(--or)}
+.rate button[aria-pressed=true][data-r=warm]{background:#f5b301;color:#231300}
+.rate button[aria-pressed=true][data-r=cold]{background:var(--ink);color:var(--bg)}
+.done{color:light-dark(#1f7a4d,#7fdcab)}
+
+/* dialogs */
+dialog{background:var(--surf);border:1px solid var(--line)}
+dialog::backdrop{background:#0c0c0d99;backdrop-filter:blur(4px)}
+
+/* dock: dark pill with an orange Scan pill */
+.tabbar{width:auto;min-width:300px;height:64px;padding:7px;gap:4px;grid-template-columns:auto auto auto;border-radius:999px;background:#111;border:1px solid #ffffff14;box-shadow:0 20px 40px -18px #000c;backdrop-filter:none}
+.tabbar button{min-height:50px;padding:0 18px;border-radius:999px;grid-auto-flow:column;gap:8px;color:#9a9a98;font-size:14px}
+.tabbar button svg{width:20px;height:20px}
+.tabbar button[aria-selected=true]{color:#fff;background:#ffffff14}
+.tabbar .fab{width:auto;height:50px;min-height:50px;margin:0;padding:0 22px;border-radius:999px;background:var(--or);color:#fff;box-shadow:0 10px 24px -10px #ff5b1fcc;display:inline-flex;align-items:center;gap:8px;animation:none}
+.tabbar .fab::before{content:"Scan";order:2;font-weight:700;font-size:15px;position:static;inset:auto;background:none;animation:none}
+.tabbar .fab::after{display:none}
+.tabbar .fab svg{width:22px;height:22px}
+.tabbar .fab[aria-selected=true]{background:#fff;color:#111;box-shadow:none}
+.badge{background:var(--or);top:4px;left:auto;right:8px}
+
+/* the titanium card (default design) */
+.card[data-t=titanium]{--bgc:linear-gradient(115deg,#d9dbdf 0%,#f7f8fa 22%,#b9bcc2 40%,#eceef1 58%,#a6a9b0 78%,#e4e6ea 100%);--ink:#151515;--sub:#4a4c50;--txt:#2a2b2e;--ln:#0000001f;--sheen:#ffffff99;--mb:#151515;--mi:#ffffff;--glow:#00000066;
+  background-size:300% 100%!important;animation:brush 7s ease-in-out infinite alternate;box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 #0000001a,0 26px 44px -22px #0008}
+.card[data-t=titanium] h2{text-shadow:0 1px 0 #ffffffb3;font-family:Inter,sans-serif;font-weight:800;letter-spacing:-.04em}
+.card[data-t=titanium] .chip{color:#333;border-color:#0000002a;font-weight:700;letter-spacing:.18em;font-size:10px}
+.card[data-t=titanium]::after{border-color:#00000014}
+.card[data-t=titanium] a{border-bottom-color:#00000033}
+@keyframes brush{to{background-position:100% 0}}
+.card h2{font-family:Inter,sans-serif;font-weight:800;letter-spacing:-.04em}
+.sw[aria-pressed=true] .card{outline-color:var(--or)}
+
+/* shared-card view */
+#v-view .intro{color:var(--mute);font-weight:500}
+.links a{border-radius:20px}
+
+/* full-screen modes: graphite + orange */
+.booth{background:#0c0c0d!important;color:#f2f2f0!important}
+.booth .q{border-radius:32px}
+.booth .ev{border-color:#ff5b1f88;color:#ffb08f}
+.lock,.meet{background:#0c0c0d!important}
+.lock .logo{background:#232326}
+.lock .pad button{background:#ffffff12;font-weight:600}
+.lock .bio{background:var(--or)}
+.dots i.f{background:var(--or);border-color:var(--or)}
+.meet .tm{font-family:Inter,sans-serif;font-weight:800;letter-spacing:-.04em}
+.meet .st i{background:var(--or)}
+.meet .lv b{background:var(--or)}
+.meet .tx{background:#ffffff0d}
+.meet .row .stop{background:var(--or);color:#fff}
+.meet .langs2 .mode{background:#ffffff12;border-color:#ffffff1f}
+.meet .langs2 .mode button[aria-pressed=true]{background:#fff;color:#111}
+.meet .langs2 .mode button,.langs .mode button{width:auto;padding:0 14px;font-size:13px}
+.sum .acts2 input,.sw2 input{accent-color:var(--or)}
+.spin{border-top-color:var(--or)}
+
+@media (prefers-reduced-motion:reduce){.card[data-t=titanium]{animation:none}}
+.booth .t{color:#a8a8a6!important}
+.tabbar button{white-space:nowrap}
+.tabbar .badge{top:2px;right:4px;left:auto}
+.booth h2{font-weight:800;letter-spacing:-.04em}
