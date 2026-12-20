@@ -1125,6 +1125,7 @@ $('t-lock').addEventListener('click', openLock);
 $('t-applock').addEventListener('click', openAppLock);
 $('t-pro').addEventListener('click', openPro);
 $('meetcta').addEventListener('click', () => { stopCam(); openMeetingMode(null); });
+$('navmeet').addEventListener('click', () => { stopCam(); openMeetingMode(null); });
 for(const id of ['b-c1','b-c2']) $(id).addEventListener('input', () => { card().t = 'custom'; card().c1 = $('b-c1').value; card().c2 = $('b-c2').value; save(); renderCard(); applyTheme($('swc'), card()); });
 $('logo').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if(!f) return;
@@ -1155,7 +1156,7 @@ $('b-wa').addEventListener('click', () => { const m = backMessage(); if(m) locat
 $('b-mail').addEventListener('click', () => { const m = backMessage(); if(m) location.href = 'mailto:' + S.viewing.email + '?subject=' + encodeURIComponent('Nice to meet you — ' + $('b-name').value.trim()) + '&body=' + encodeURIComponent(m); });
 
 // ---------- wiring: scan ----------
-document.querySelectorAll('#nav button').forEach(b => b.addEventListener('click', () => {
+document.querySelectorAll('#nav button[data-v]').forEach(b => b.addEventListener('click', () => {
   if(b.dataset.v === 'scan'){ if(!$('v-scan').hidden && stream){ stopCam(); return; } show('scan'); startCam(); }
   else show(b.dataset.v);
 }));

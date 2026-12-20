@@ -139,3 +139,8 @@ dialog::backdrop{background:#0c0c0d99;backdrop-filter:blur(4px)}
 .tabbar button{white-space:nowrap}
 .tabbar .badge{top:2px;right:4px;left:auto}
 .booth h2{font-weight:800;letter-spacing:-.04em}
+.tabbar{grid-template-columns:auto auto auto auto;min-width:0;width:max-content;max-width:calc(100% - 20px)}
+.tabbar button{padding:0 13px;gap:6px}
+.tabbar .fab{padding:0 18px}
+#navmeet{color:#ffb08f}
+@media(max-width:380px){.tabbar button:not(.fab) span{display:none}.tabbar button{padding:0 14px}}
