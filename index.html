@@ -334,16 +334,34 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
 <header>
   <div class="wrap">
     <div class="top">
+      <button type="button" class="hb" id="menu" aria-label="Open menu" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
       <div class="brand"><span class="logo"><i></i></span><div><h1 class="wm">tapp<i>io</i></h1><p id="tagline">Share your card by QR or NFC</p></div></div>
+      
+    </div>
+  </div>
+</header>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="side" id="side" aria-label="Menu">
+  <div class="side-hd"><span class="logo"><i></i></span><b class="wm">tapp<i>io</i></b><button type="button" class="hb" id="menux" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <nav class="side-nav">
+    <button type="button" data-v="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><circle cx="8.5" cy="11" r="2.2"/><path d="M5.5 16c.6-1.5 1.7-2.2 3-2.2s2.4.7 3 2.2M14.5 10h4M14.5 13.5h3"/></svg><span>My card</span></button>
+    <button type="button" data-v="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>Edit card</span></button>
+    <button type="button" data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3 3.2-4.6 6-4.6s5.2 1.6 6 4.6M16 5.2a3 3 0 0 1 0 5.6M18.5 14.6c1.3.7 2.1 2 2.5 3.9"/></svg><span>Leads</span><i class="badge" id="count"></i></button>
+    <button type="button" id="navmeet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Instant meeting</span></button>
+    <button type="button" data-v="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></svg><span>Scan a card</span></button>
+    <hr>
+    <button type="button" data-v="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg><span>Share tools</span></button>
+    <button type="button" data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+  </nav>
+  <div class="side-ft"><span class="lbl">Appearance</span>
       <div class="mode" id="mode" role="group" aria-label="Appearance">
         <button type="button" class="auto" data-m="auto" aria-label="Match phone setting">AUTO</button>
         <button type="button" data-m="light" aria-label="Light mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
         <button type="button" data-m="dark" aria-label="Dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
       </div>
-    </div>
   </div>
-</header>
-
+</aside>
 <main class="wrap">
 
 <!-- ============ Recipient view (opened from QR / NFC / link) ============ -->
@@ -388,8 +406,7 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
 <section id="v-card">
   <h2 class="greet" id="greet"></h2>
   <div class="cards" id="cards" role="group" aria-label="Your cards"></div>
-  <div class="grid">
-    <div>
+  <div class="hero">
       <div class="flip fade" id="flip" role="button" tabindex="0" aria-label="Flip card to show QR code">
         <div class="flip-in">
           <div class="card face" id="preview"></div>
@@ -397,7 +414,19 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
         </div>
       </div>
       <div class="fliphint"><button type="button" class="pill" id="flipbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg><span id="fliplabel">Show my QR</span></button><span class="hint">or tap the card</span></div>
+      <div class="acts">
+        <button class="pri" id="share">Share my link</button>
+        <button class="sec" id="nfc">Write to NFC</button>
+        <button class="sec" data-v="edit">Edit card</button>
+      </div>
+      <div class="msg" id="cardmsg" role="status"></div>
+  </div>
+</section>
 
+<section id="v-edit" hidden>
+  <h2 class="ptitle">Edit card</h2>
+  <div class="grid">
+    <div class="panel">
       <h3 style="font-size:16px;margin-top:22px">Card design</h3>
       <div class="themes" id="themes" role="group" aria-label="Card design"></div>
       <div class="brandp" id="brandp" hidden>
@@ -405,26 +434,7 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
         <label>Second colour<input type="color" id="b-c2" value="#050f24"></label>
       </div>
       <div class="logorow"><span class="logo-prev" id="logoprev"></span><div><b>Company logo</b><span class="hint" style="display:block;margin:0">Shows on your card on this phone, in booth mode and on your virtual background.</span></div><label class="btn" style="min-height:40px;font-size:14px">Upload<input type="file" id="logo" accept="image/*"></label><button type="button" class="sec" id="logodel" hidden style="min-height:40px;font-size:14px">Remove</button></div>
-
-      <div class="acts">
-        <button class="pri" id="share">Share my link</button>
-        <button class="sec" id="nfc">Write to NFC card</button>
-        <button class="sec" id="mysave">Download .vcf</button>
-      </div>
-      <div class="msg" id="cardmsg" role="status"></div>
-
-      <div class="tools">
-        <button type="button" class="tool" id="t-sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>Email signature<small>For Gmail &amp; Outlook</small></span></button>
-        <button type="button" class="tool" id="t-bg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/></svg><span>Virtual background<small>For Teams &amp; Zoom</small></span></button>
-        <button type="button" class="tool" id="t-wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 10h-5a2 2 0 0 0 0 4h5z"/></svg><span>Save to Wallet<small>Apple &amp; Google Wallet</small></span></button>
-        <button type="button" class="tool" id="t-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><rect x="9" y="11" width="6" height="6" rx="1"/><path d="M10 6h4"/></svg><span>Lock screen QR<small>Phone wallpaper</small></span></button>
-        <button type="button" class="tool" id="t-booth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 21h8M12 16v5M8 8h3v3H8zM13 8h3M13 11h3"/></svg><span>Booth mode<small>Full-screen QR</small></span></button>
-        <button type="button" class="tool" id="t-backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Backup &amp; restore<small>Move to a new phone</small></span></button>
-        <button type="button" class="tool" id="t-applock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>App lock<small>PIN or Face ID</small></span></button>
-        <button type="button" class="tool" id="t-pro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L19 8.3l-3.8 3.4 1.1 5L12 14.2 7.7 16.7l1.1-5L5 8.3l5.1-.7z"/></svg><span>Tappio Pro <i class="pro">PRO</i><small>AI meeting summaries</small></span></button>
-      </div>
     </div>
-
     <form id="pf" class="panel" autocomplete="on">
       <h3>Your details</h3>
       <label>Card name<input id="p-label" placeholder="e.g. Work, Personal"></label>
@@ -461,6 +471,28 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
       <p class="hint">Stored only on this phone and inside your card link. No account, no server.</p>
       <button type="button" class="sec" id="delcard" hidden>Delete this card</button>
     </form>
+  </div>
+</section>
+
+<section id="v-tools" hidden>
+  <h2 class="ptitle">Share tools</h2>
+  <p class="hint" style="margin:-6px 0 16px">More ways to put your card in front of people.</p>
+  <div class="tools">
+    <button type="button" class="tool" id="t-sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>Email signature<small>For Gmail &amp; Outlook</small></span></button>
+    <button type="button" class="tool" id="t-bg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/></svg><span>Virtual background<small>For Teams &amp; Zoom</small></span></button>
+    <button type="button" class="tool" id="t-wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 10h-5a2 2 0 0 0 0 4h5z"/></svg><span>Save to Wallet<small>Apple &amp; Google Wallet</small></span></button>
+    <button type="button" class="tool" id="t-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><rect x="9" y="11" width="6" height="6" rx="1"/><path d="M10 6h4"/></svg><span>Lock screen QR<small>Phone wallpaper</small></span></button>
+    <button type="button" class="tool" id="t-booth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 21h8M12 16v5M8 8h3v3H8zM13 8h3M13 11h3"/></svg><span>Booth mode<small>Full-screen QR</small></span></button>
+    <button type="button" class="tool" id="mysave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg><span>Contact file<small>Download your .vcf</small></span></button>
+  </div>
+</section>
+
+<section id="v-settings" hidden>
+  <h2 class="ptitle">Settings</h2>
+  <div class="tools">
+    <button type="button" class="tool" id="t-pro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L19 8.3l-3.8 3.4 1.1 5L12 14.2 7.7 16.7l1.1-5L5 8.3l5.1-.7z"/></svg><span>Tappio Pro <i class="pro">PRO</i><small>AI meeting summaries</small></span></button>
+    <button type="button" class="tool" id="t-applock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>App lock<small>PIN or Face ID</small></span></button>
+    <button type="button" class="tool" id="t-backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Backup &amp; restore<small>Move to a new phone</small></span></button>
   </div>
 </section>
 
@@ -533,11 +565,8 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
 <input type="file" id="restore" accept="application/json,.json" hidden>
 <dialog id="dlg"><div class="dl" id="dlgbody"></div></dialog>
 
-<nav class="tabbar" id="nav" aria-label="Main">
-  <button type="button" data-v="card" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><circle cx="8.5" cy="11" r="2.2"/><path d="M5.5 16c.6-1.5 1.7-2.2 3-2.2s2.4.7 3 2.2M14.5 10h4M14.5 13.5h3"/></svg><span>Card</span></button>
+<nav class="tabbar" id="nav" aria-label="Scan">
   <button type="button" class="fab" id="fab" data-v="scan" aria-label="Scan a card" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></svg></button>
-  <button type="button" id="navmeet" aria-label="Start instant meeting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Meet</span></button>
-  <button type="button" data-v="list" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3 3.2-4.6 6-4.6s5.2 1.6 6 4.6M16 5.2a3 3 0 0 1 0 5.6M18.5 14.6c1.3.7 2.1 2 2.5 3.9"/></svg><span>Leads</span><i class="badge" id="count"></i></button>
 </nav>
 
 <script src="qrcode.js"></script>

@@ -144,3 +144,54 @@ dialog::backdrop{background:#0c0c0d99;backdrop-filter:blur(4px)}
 .tabbar .fab{padding:0 18px}
 #navmeet{color:#ffb08f}
 @media(max-width:380px){.tabbar button:not(.fab) span{display:none}.tabbar button{padding:0 14px}}
+
+/* ===== layout v2: side menu + round scan button ===== */
+.hb{width:42px;height:42px;min-height:42px;padding:0;border-radius:12px;background:var(--surf);border:1px solid var(--line);color:var(--ink);display:grid;place-items:center;flex:none}
+.hb svg{width:22px;height:22px}
+.top{justify-content:flex-start;gap:12px}
+.top .brand{flex:1}
+header p{font-size:13px}
+@media(max-width:440px){header p{display:block}}
+
+.scrim{position:fixed;inset:0;z-index:30;background:#0c0c0d66;backdrop-filter:blur(2px)}
+.side{position:fixed;z-index:31;top:0;bottom:0;left:0;width:min(300px,84vw);display:flex;flex-direction:column;gap:8px;padding:calc(16px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));
+  background:var(--surf);border-right:1px solid var(--line);box-shadow:30px 0 60px -30px #0006;transform:translateX(-105%);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.side.open{transform:none}
+.side-hd{display:flex;align-items:center;gap:10px;padding:4px 4px 14px}
+.side-hd .wm{flex:1;font-size:22px!important}
+.side-nav{display:grid;gap:2px;flex:1;align-content:start;overflow:auto}
+.side-nav button{position:relative;display:flex;align-items:center;gap:14px;min-height:50px;padding:0 14px;border-radius:14px;background:none;color:var(--ink);font-size:16px;font-weight:600;letter-spacing:-.01em;text-align:start}
+.side-nav button svg{width:22px;height:22px;color:var(--mute);flex:none}
+.side-nav button:hover{background:var(--field)}
+.side-nav button[aria-current=page]{background:var(--ink);color:var(--bg)}
+.side-nav button[aria-current=page] svg{color:var(--or)}
+.side-nav #navmeet svg{color:var(--or)}
+.side-nav hr{border:0;border-top:1px solid var(--line);margin:8px 6px}
+.side-nav .badge{position:static;margin-inline-start:auto;min-width:22px;height:22px;line-height:22px;border-radius:11px;font-size:12px;text-align:center}
+.side-ft{display:grid;gap:8px;padding:12px 4px 0;border-top:1px solid var(--line)}
+.side-ft .mode{justify-self:start}
+
+/* wide screens: menu always visible */
+@media(min-width:900px){
+  .side{transform:none;box-shadow:none;top:0}
+  #menu,#menux{display:none}
+  body:not(.viewing) header,body:not(.viewing) main{margin-left:300px}
+  body.viewing .side{display:none}
+}
+
+/* page titles + calmer My card */
+.ptitle{font:800 clamp(30px,7vw,40px)/1.05 Inter,sans-serif;letter-spacing:-.05em;margin:4px 0 18px}
+.hero{max-width:560px}
+.hero .acts{margin-top:18px}
+#v-edit .grid{align-items:start}
+#v-edit .panel>h3{margin-top:0!important}
+#v-tools .tools,#v-settings .tools{max-width:720px}
+
+/* round scan button */
+.tabbar{left:50%;transform:translateX(-50%);width:auto;min-width:0;max-width:none;height:auto;padding:0;background:none;border:0;box-shadow:none;display:block;grid-template-columns:none}
+.tabbar .fab{width:68px;height:68px;min-height:68px;padding:0;margin:0;border-radius:50%;display:grid;place-items:center;background:var(--or);color:#fff;box-shadow:0 14px 30px -10px #ff5b1fcc,0 0 0 6px var(--bg)}
+.tabbar .fab::before{content:none}
+.tabbar .fab::after{display:block;content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--or);opacity:0;animation:ring 2.6s ease-out infinite}
+.tabbar .fab svg{width:30px;height:30px}
+.tabbar .fab[aria-selected=true]{background:var(--ink);color:var(--bg);box-shadow:0 14px 30px -10px #0008,0 0 0 6px var(--bg)}
+@media(min-width:900px){.tabbar{left:calc(50% + 150px)}}

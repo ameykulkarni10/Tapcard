@@ -239,10 +239,12 @@ function renderList(){
 function show(v){
   stopCam();
   const viewing = v === 'view';
-  $('nav').hidden = viewing;
-  $('tagline').textContent = viewing ? 'Digital visiting card' : 'Share your card by QR or NFC';
-  for(const b of document.querySelectorAll('#nav button')) b.setAttribute('aria-selected', b.dataset.v === v);
-  for(const s of ['view','card','scan','list']) $('v-'+s).hidden = s !== v;
+  $('nav').hidden = viewing; $('menu').hidden = viewing; document.body.classList.toggle('viewing', viewing);
+  $('tagline').textContent = viewing ? 'Digital visiting card' : ({card:'Share your card by QR or NFC', edit:'Edit your card', list:'Your leads', scan:'Scan a card', tools:'Share tools', settings:'Settings'}[v] || '');
+  for(const b of document.querySelectorAll('#nav [data-v], #side [data-v]')) b.setAttribute('aria-current', b.dataset.v === v ? 'page' : 'false');
+  $('fab').setAttribute('aria-selected', v === 'scan');
+  for(const s of ['view','card','scan','list','edit','tools','settings']) $('v-'+s).hidden = s !== v;
+  closeSide();
   window.scrollTo({top:0, behavior:'instant'});
   if(v === 'list') renderList();
   if(v === 'scan') renderEvbar();
@@ -1066,6 +1068,18 @@ function exportCsv(){
   download('Tappio_contacts.csv', '\ufeff' + [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv');
 }
 
+
+// ---------- side menu ----------
+const wide = () => matchMedia('(min-width: 900px)').matches;
+function openSide(){ if(wide()) return; $('side').classList.add('open'); $('scrim').hidden = false; $('menu').setAttribute('aria-expanded','true'); document.body.style.overflow = 'hidden'; }
+function closeSide(){ $('side').classList.remove('open'); $('scrim').hidden = true; $('menu').setAttribute('aria-expanded','false'); document.body.style.overflow = ''; }
+$('menu').addEventListener('click', openSide);
+$('menux').addEventListener('click', closeSide);
+$('scrim').addEventListener('click', closeSide);
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && $('side').classList.contains('open')) closeSide(); });
+let sx = 0; $('side').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, {passive:true});
+$('side').addEventListener('touchend', e => { if(sx - e.changedTouches[0].clientX > 60) closeSide(); }, {passive:true});
+
 // ---------- wiring: my card ----------
 load();
 for(const f of FORM){ const el = $('p-'+f); el.addEventListener('input', () => { card()[f] = el.value; if(f === 'label') renderCards(); else renderCard(); save(); }); }
@@ -1125,7 +1139,7 @@ $('t-lock').addEventListener('click', openLock);
 $('t-applock').addEventListener('click', openAppLock);
 $('t-pro').addEventListener('click', openPro);
 $('meetcta').addEventListener('click', () => { stopCam(); openMeetingMode(null); });
-$('navmeet').addEventListener('click', () => { stopCam(); openMeetingMode(null); });
+$('navmeet').addEventListener('click', () => { stopCam(); closeSide(); openMeetingMode(null); });
 for(const id of ['b-c1','b-c2']) $(id).addEventListener('input', () => { card().t = 'custom'; card().c1 = $('b-c1').value; card().c2 = $('b-c2').value; save(); renderCard(); applyTheme($('swc'), card()); });
 $('logo').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if(!f) return;
@@ -1156,10 +1170,11 @@ $('b-wa').addEventListener('click', () => { const m = backMessage(); if(m) locat
 $('b-mail').addEventListener('click', () => { const m = backMessage(); if(m) location.href = 'mailto:' + S.viewing.email + '?subject=' + encodeURIComponent('Nice to meet you — ' + $('b-name').value.trim()) + '&body=' + encodeURIComponent(m); });
 
 // ---------- wiring: scan ----------
-document.querySelectorAll('#nav button[data-v]').forEach(b => b.addEventListener('click', () => {
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]'); if(!b || b.closest('dialog')) return;
   if(b.dataset.v === 'scan'){ if(!$('v-scan').hidden && stream){ stopCam(); return; } show('scan'); startCam(); }
   else show(b.dataset.v);
-}));
+});
 $('cam').addEventListener('click', () => stream ? stopCam() : startCam());
 $('shot').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if(!f) return; stopCam(); msg('scanmsg','Reading photo…');
