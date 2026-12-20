@@ -291,6 +291,40 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
 .pad button:active{background:#ffffff40}
 .lock .bio{background:#ffffff1a;color:#fff;border:0;min-height:46px}
 .lock .err{min-height:20px;color:#ffc9c9;font-size:14px}
+
+.pro{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.08em;padding:2px 6px;border-radius:6px;background:linear-gradient(135deg,#f6d58e,#c9973f);color:#3a2400;vertical-align:2px;margin-inline-start:4px}
+.meetcta{display:flex;align-items:center;gap:14px;width:100%;text-align:start;min-height:72px;padding:14px 16px;margin-bottom:16px;border-radius:18px;color:#fff;background:linear-gradient(135deg,#1a6fd8,#0a2a5e);box-shadow:0 14px 30px -14px #0b5cc4cc;font-size:16px}
+.meetcta small{display:block;font-weight:500;font-size:13px;opacity:.85;letter-spacing:0}
+.meetcta .mic{width:46px;height:46px;border-radius:50%;background:#ffffff26;display:grid;place-items:center;flex:none}.meetcta .mic svg{width:24px;height:24px}
+.meet{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;background:linear-gradient(170deg,#0f2f66,#050f24);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
+.meet .top2{display:flex;align-items:center;gap:10px}
+.meet .top2 h2{font-size:20px;font-weight:400;flex:1}
+.meet .tm{font-family:Barlow,sans-serif;font-size:clamp(44px,12vw,64px);font-weight:600;letter-spacing:.02em;text-align:center;margin:14px 0 4px;font-variant-numeric:tabular-nums}
+.meet .st{text-align:center;font-size:14px;opacity:.8;display:flex;align-items:center;justify-content:center;gap:8px}
+.meet .st i{width:10px;height:10px;border-radius:50%;background:#ff5a5f;animation:blink 1s infinite}
+.meet .st i.p{background:#f6d58e;animation:none}
+.meet .tx{flex:1;overflow:auto;margin:16px 0;padding:14px 16px;border-radius:18px;background:#ffffff12;font-size:16px;line-height:1.6}
+.meet .tx .int{opacity:.55}
+.meet .tx .nt{display:block;margin:6px 0;padding:6px 10px;border-radius:10px;background:#f6d58e26;font-size:14px}
+.meet .tx:empty::before{content:"Live transcript appears here as people talk…";opacity:.5}
+.meet .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.meet .row button{background:#ffffff1f;color:#fff;min-height:50px}
+.meet .row .stop{background:#fff;color:#0a2a5e;font-weight:700;flex:1 1 100%}
+.meet .x{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:#ffffff1f;color:#fff;font-size:20px}
+.meet .langs2 .mode{background:#ffffff14;border-color:#ffffff26}.meet .langs2 .mode button{color:#ffffffb0}.meet .langs2 .mode button[aria-pressed=true]{background:#fff;color:#0a2a5e}
+.meet .lv{height:34px;display:flex;align-items:center;justify-content:center;gap:4px}
+.meet .lv b{width:5px;border-radius:3px;background:#8fbcff;height:6px;transition:height .1s}
+.sum h4{margin:16px 0 6px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.sum ul{margin:0;padding-inline-start:20px;display:grid;gap:6px}
+.sum .ov{font-size:16px;margin-top:10px}
+.sum .acts2 li{list-style:none;margin-inline-start:-20px;display:flex;gap:10px;align-items:flex-start}
+.sum .acts2 input{width:20px;height:20px;min-height:0;margin-top:3px;accent-color:#0b5cc4;flex:none}
+.sum .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.sum .meta span{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--field);border:1px solid var(--line);color:var(--mute)}
+.sum details{margin-top:14px}.sum details pre{white-space:pre-wrap;font:14px/1.6 Barlow,sans-serif;background:var(--field);padding:12px;border-radius:12px;max-height:240px;overflow:auto}
+.aibadge{font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;background:linear-gradient(135deg,#f6d58e,#c9973f);color:#3a2400}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:#0b5cc4;animation:sp 1s linear infinite;display:inline-block;vertical-align:middle}@keyframes sp{to{transform:rotate(1turn)}}
+.notesbtn{min-height:36px;padding:0 12px;font-size:13px}
 </style>
 </head>
 <body>
@@ -384,6 +418,7 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
         <button type="button" class="tool" id="t-booth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 21h8M12 16v5M8 8h3v3H8zM13 8h3M13 11h3"/></svg><span>Booth mode<small>Full-screen QR</small></span></button>
         <button type="button" class="tool" id="t-backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Backup &amp; restore<small>Move to a new phone</small></span></button>
         <button type="button" class="tool" id="t-applock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>App lock<small>PIN or Face ID</small></span></button>
+        <button type="button" class="tool" id="t-pro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L19 8.3l-3.8 3.4 1.1 5L12 14.2 7.7 16.7l1.1-5L5 8.3l5.1-.7z"/></svg><span>Tappio Pro <i class="pro">PRO</i><small>AI meeting summaries</small></span></button>
       </div>
     </div>
 
@@ -429,6 +464,7 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
 <!-- ============ Scan ============ -->
 <section id="v-scan" hidden>
   <div class="evbar" id="evbar"></div>
+  <button type="button" class="meetcta" id="meetcta"><span class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span><b>Start instant meeting</b><small>Record, transcribe and get a summary with action items</small></span></button>
   <div class="grid">
     <div class="drop">
       <h3>Scan a card</h3>
@@ -490,6 +526,7 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
 
 <div class="booth" id="booth" hidden role="dialog" aria-label="Booth mode"></div>
 <div class="lock" id="lock" hidden role="dialog" aria-label="Tappio is locked"></div>
+<div class="meet" id="meet" hidden role="dialog" aria-label="Instant meeting"></div>
 <input type="file" id="restore" accept="application/json,.json" hidden>
 <dialog id="dlg"><div class="dl" id="dlgbody"></div></dialog>
 

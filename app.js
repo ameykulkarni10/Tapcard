@@ -223,7 +223,7 @@ function renderList(){
     (c.event ? '<span class="tag">'+esc(c.event)+'</span>' : '') +
     '<div class="lead"><div class="rate" data-id="'+esc(c.id)+'">'+Object.entries(RATE).map(([k,[l]]) => '<button type="button" data-r="'+k+'" aria-pressed="'+(c.rating===k)+'">'+l+'</button>').join('')+'</div>' +
     '<select data-stage="'+esc(c.id)+'" aria-label="Stage">'+STAGES.map(st => '<option'+(stageOf(c)===st ? ' selected' : '')+'>'+st+'</option>').join('')+'</select>' +
-    (c.voice ? '<button type="button" class="sec play" data-a="play" data-id="'+esc(c.id)+'">▶ Voice note</button>' : '') + '</div>' +
+    (c.voice ? '<button type="button" class="sec play" data-a="play" data-id="'+esc(c.id)+'">▶ Voice note</button>' : '') + ((c.meetings || []).length ? '<button type="button" class="sec notesbtn" data-a="notes" data-id="'+esc(c.id)+'">Meeting notes ('+c.meetings.length+')</button>' : '') + '</div>' +
     '<div class="c">'+[['tel',c.tel],['email',c.email]].filter(r => r[1]).map(([k,v]) => linkify(v,k)).join('<br>')+'</div>' +
     (c.note ? '<div class="n">'+esc(c.note)+'</div>' : '') +
     (c.followedAt ? '<div class="done">✓ Followed up '+esc(fmtDate(c.followedAt))+'</div>' : c.remindAt ? '<div class="rem">Follow up '+esc(fmtDate(c.remindAt))+'</div>' : '') +
@@ -610,6 +610,7 @@ function openBackup(){
     const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
     const voice = {};
     for(const c of S.contacts.filter(c => c.voice)){ try{ const b = await vGet(c.id); if(b) voice[c.id] = await blobToData(b); }catch(e){} }
+    for(const c of S.contacts) for(const m of (c.meetings || []).filter(m => m.audio)){ try{ const b = await vGet('m:' + m.id); if(b) voice['m:' + m.id] = await blobToData(b); }catch(e){} }
     download('Tappio_backup_' + stamp + '.json', JSON.stringify({app:'Tappio', version:2, exported:d.toISOString(), cards:S.cards, active:S.active, contacts:S.contacts, templates:S.templates, event:S.event, hook:S.hook, voice}, null, 1), 'application/json');
     msg('bkmsg','Backup downloaded. Keep it somewhere safe.');
   };
@@ -626,7 +627,8 @@ $('restore').addEventListener('change', async e => {
     const newCards = d.cards.filter(c => c && c.id && !cids.has(c.id));
     if(blank && newCards.length){ S.cards = newCards; S.active = Math.min(d.active || 0, newCards.length - 1); } else S.cards.push(...newCards);
     S.contacts = [...newContacts, ...S.contacts].sort((a,b) => (b.at || 0) - (a.at || 0));
-    if(d.voice) for(const c of newContacts) if(d.voice[c.id]){ try{ await vSet(c.id, await dataToBlob(d.voice[c.id])); }catch(e){ c.voice = false; } }
+    if(d.voice) for(const c of newContacts){ if(d.voice[c.id]){ try{ await vSet(c.id, await dataToBlob(d.voice[c.id])); }catch(e){ c.voice = false; } }
+      for(const m of (c.meetings || [])) if(d.voice['m:' + m.id]){ try{ await vSet('m:' + m.id, await dataToBlob(d.voice['m:' + m.id])); }catch(e){ m.audio = false; } } }
     if(d.hook && !S.hook.url) S.hook = d.hook;
     if(Array.isArray(d.templates)){ const tids = new Set(S.templates.map(t => t.id)); S.templates.push(...d.templates.filter(t => t && t.id && !tids.has(t.id))); }
     save(); renderMine(); renderList();
@@ -642,6 +644,7 @@ const vSet = (id, blob) => vOp('readwrite', st => st.put(blob, id));
 const vGet = id => vOp('readonly', st => st.get(id));
 const vDel = id => vOp('readwrite', st => st.delete(id));
 let rec = null;
+let recSR = null, recText = '';
 async function toggleRecord(btn, onDone){
   if(rec){ rec.stop(); return; }
   if(!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia){ btn.textContent = 'Voice notes aren\'t supported here'; return; }
@@ -649,8 +652,10 @@ async function toggleRecord(btn, onDone){
     const st = await navigator.mediaDevices.getUserMedia({audio:true}), chunks = [];
     rec = new MediaRecorder(st);
     rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-    rec.onstop = () => { st.getTracks().forEach(t => t.stop()); rec = null; btn.classList.remove('on'); btn.textContent = 'Re-record'; clearTimeout(btn._t); onDone(new Blob(chunks, {type: chunks[0]?.type || 'audio/webm'})); };
-    rec.start(); btn.classList.add('on'); btn.textContent = 'Stop recording'; navigator.vibrate?.(15);
+    recText = ''; recSR = liveSpeech(pro().lang || 'en-US', t => { recText += (recText ? ' ' : '') + t; }, () => {});
+    rec.onstop = () => { st.getTracks().forEach(t => t.stop()); rec = null; recSR?.stop(); btn.classList.remove('on'); btn.textContent = 'Re-record'; clearTimeout(btn._t);
+      setTimeout(() => onDone(new Blob(chunks, {type: chunks[0]?.type || 'audio/webm'}), recText.trim()), 400); };
+    rec.start(); recSR?.start(); btn.classList.add('on'); btn.textContent = 'Stop recording'; navigator.vibrate?.(15);
     btn._t = setTimeout(() => rec && rec.stop(), 60000);   // max 1 minute
   }catch(e){ btn.textContent = 'Microphone permission denied'; }
 }
@@ -690,6 +695,235 @@ function openMeeting(c){
       'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Meeting','TRIGGER:-PT15M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
     download('Meeting_' + safeName(c.name) + '.ics', ics, 'text/calendar'); advance(); msg('mmsg','Added. Open the file to put it in your calendar.');
   };
+}
+
+
+// ---------- live speech-to-text (browser's built-in recogniser) ----------
+const SRClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+function liveSpeech(lang, onFinal, onInterim){
+  if(!SRClass) return null;
+  let on = false, r = null;
+  const make = () => {
+    r = new SRClass(); r.lang = lang; r.continuous = true; r.interimResults = true;
+    r.onresult = e => { let interim = ''; for(let i = e.resultIndex; i < e.results.length; i++){ const t = e.results[i][0].transcript.trim(); if(!t) continue; if(e.results[i].isFinal) onFinal(t); else interim += t + ' '; } onInterim(interim.trim()); };
+    r.onend = () => { if(on) setTimeout(() => { try{ make(); r.start(); }catch(e){} }, 250); };   // keep listening through pauses
+    r.onerror = e => { if(e.error === 'not-allowed' || e.error === 'service-not-allowed') on = false; };
+  };
+  return { start(){ on = true; make(); try{ r.start(); }catch(e){} }, stop(){ on = false; try{ r.stop(); }catch(e){} } };
+}
+
+// ---------- Pro settings (AI key stays on this phone; sent only to Anthropic) ----------
+const PROKEY = 'tappio-pro';
+const pro = () => { try{ return JSON.parse(localStorage.getItem(PROKEY) || '{}'); }catch(e){ return {}; } };
+const setPro = v => { try{ localStorage.setItem(PROKEY, JSON.stringify(v)); }catch(e){} };
+const hasAI = () => !!(pro().key || '').startsWith('sk-');
+function openPro(){
+  const P = pro();
+  openDlg('<h3>Tappio Pro <span class="aibadge">PRO</span></h3><p class="hint">AI meeting summaries: a clear recap, decisions, action items with owners and dates, a suggested lead rating and a ready-to-send follow-up message.</p>' +
+    '<div class="hook"><h4>Early access: use your own AI key</h4><p class="hint" style="margin:0">Paste an Anthropic API key from console.anthropic.com. It\'s stored only on this phone and sent only to Anthropic when you summarise. Usage is billed to that key (usually a few fils per meeting).</p>' +
+    '<label>API key<input id="pk" type="password" autocomplete="off" placeholder="sk-ant-…" value="'+esc(P.key || '')+'"></label>' +
+    '<label>AI model<select id="pm"><option value="claude-haiku-5-5">Fast and low cost</option><option value="claude-sonnet-5-5">Most detailed</option></select></label>' +
+    '<label>Meeting language<select id="pl"><option value="en-US">English</option><option value="ar-AE">العربية — Arabic</option><option value="en-GB">English (UK)</option><option value="hi-IN">हिन्दी — Hindi</option></select></label>' +
+    '<div class="acts" style="margin-top:0"><button class="pri" id="ps">Save</button><button class="sec" id="pt">Test key</button>'+(P.key ? '<button class="sec" id="pr">Remove key</button>' : '')+'</div></div>' +
+    '<p class="hint" style="margin-top:14px">Without a key, Tappio still makes a free summary on your phone, with key points, action items, amounts and dates.</p><div class="msg" id="pmsg"></div>');
+  $('pm').value = P.model || 'claude-haiku-5-5'; $('pl').value = P.lang || 'en-US';
+  const keep = () => { const k = $('pk').value.trim(); if(k && !k.startsWith('sk-')){ msg('pmsg','That doesn\'t look like an Anthropic key (it starts with sk-ant-).', true); return false; } setPro({key:k, model:$('pm').value, lang:$('pl').value}); return true; };
+  $('ps').onclick = () => { if(keep()) msg('pmsg', hasAI() ? 'Saved. AI summaries are on.' : 'Saved. Using free on-phone summaries.'); };
+  $('pt').onclick = async () => { if(!keep() || !hasAI()){ msg('pmsg','Add a key first.', true); return; } msg('pmsg','Testing…'); try{ await callAI('Reply with the single word OK.', 10); msg('pmsg','Key works. AI summaries are on.'); }catch(e){ msg('pmsg','The key didn\'t work: ' + e.message, true); } };
+  if($('pr')) $('pr').onclick = () => { setPro({model:$('pm').value, lang:$('pl').value}); openPro(); };
+}
+async function callAI(prompt, max){
+  const P = pro();
+  const r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json', 'x-api-key':P.key, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true'},
+    body: JSON.stringify({model:P.model || 'claude-haiku-5-5', max_tokens:max || 1500, messages:[{role:'user', content:prompt}]})});
+  const d = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(d?.error?.message || ('HTTP ' + r.status));
+  return (d.content || []).map(b => b.text || '').join('');
+}
+
+// ---------- summaries ----------
+const STOP = new Set('next last over around about into also great thanks thank stopping please three four five first second year years month week day days time a an the and or but if then so to of in on at by for with from as is are was were be been being it its this that these those i you he she we they me him her us them my your our their mine yours what which who whom when where why how all any both each few more most other some such no nor not only own same than too very can will just don should now um uh like yeah okay ok yes also really actually about would could there here have has had do does did get got go going one two know think want let well right sure thing things lot'.split(' '));
+const AMOUNT = /(?:AED|USD|EUR|GBP|SAR|\$|€|£|dhs?)\s?\d[\d,.]*\s?(?:k|m|million|thousand)?|\d[\d,.]*\s?(?:k|m)?\s?(?:AED|dirhams?|dollars?|euros?|pounds?|riyals?)|\d[\d,.]*\s?(?:percent|%)|\d[\d,.]*\s?(?:million|thousand|units|pieces|pcs|halls?|stands?|sqm|square met(?:er|re)s?|people|guests|delegates)/gi;
+const DATEW = /\b(?:today|tomorrow|tonight|next (?:week|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|this (?:week|month|friday|monday|weekend)|end of (?:the )?(?:week|month|year|quarter)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s?\d{0,2}(?:st|nd|rd|th)?|q[1-4]|\d{1,2}(?:st|nd|rd|th)(?: of \w+)?|in (?:two|three|\d+) (?:days|weeks|months))\b/gi;
+const DATE1 = new RegExp(DATEW.source, 'i');
+const ACTION = /\b(?:i will|i'll|we will|we'll|you will|you'll|going to|need to|needs to|have to|has to|should|must|let's|let us|please|send|share|email|call|follow up|schedule|book|arrange|prepare|deliver|confirm|check|review|quote|proposal|introduce|connect|visit|meet)\b|سأرسل|سنرسل|يجب|موعد|نرسل|اتصل/i;
+const HOTW = /\b(?:urgent|asap|ready to|sign|order|purchase|buy|budget approved|this month|immediately|contract|deposit|confirm)\b/i, COLDW = /\b(?:not interested|no budget|maybe later|maybe next year|just looking|not now|too expensive|no need)\b/i;
+function sentences(text){
+  return text.split(/\n+/).flatMap(l => l.replace(/^\[(NOTE|VOICE NOTE|MEETING[^\]]*)\]\s*/,'').split(/(?<=[.!?؟])\s+/)).map(x => x.replace(/\s+/g,' ').trim()).filter(x => x.split(' ').length >= 3);
+}
+function localSummary(text, c, meta){
+  const ss = sentences(text), words = text.toLowerCase().match(/[\p{L}\p{N}']+/gu) || [];
+  const freq = {}; for(const w of words) if(w.length > 3 && !STOP.has(w) && !/\d/.test(w) && !DATE1.test(w)) freq[w] = (freq[w] || 0) + 1;
+  const top = Object.entries(freq).sort((a,b) => b[1] - a[1]);
+  const score = x => { const ws = x.toLowerCase().match(/[\p{L}\p{N}']+/gu) || []; let s = ws.reduce((a,w) => a + (freq[w] || 0), 0) / Math.sqrt(ws.length + 1); if(x.match(AMOUNT)) s += 3; if(x.match(DATEW)) s += 2; return s; };
+  const ranked = ss.map((x,i) => [x, score(x), i]).sort((a,b) => b[1] - a[1]);
+  const keyPts = ranked.slice(0, Math.min(5, Math.max(2, Math.ceil(ss.length / 4)))).sort((a,b) => a[2] - b[2]).map(r => r[0]);
+  const actions = [...new Set(ss.filter(x => ACTION.test(x)))].slice(0, 6);
+  const amounts = [...new Set((text.match(AMOUNT) || []).map(x => x.trim()))].slice(0, 6), dates = [...new Set((text.match(DATEW) || []).map(x => x.trim().toLowerCase()))].slice(0, 6);
+  const topics = top.slice(0, 5).map(t => t[0]);
+  const rating = COLDW.test(text) ? 'cold' : (HOTW.test(text) || (amounts.length && dates.length)) ? 'hot' : 'warm';
+  const mins = Math.max(1, Math.round((meta.dur || 0) / 60));
+  const who = c ? (c.name || 'a contact') + (c.org ? ' (' + c.org + ')' : '') : 'a contact';
+  const summary = (meta.dur ? mins + '-minute' : 'A') + (meta.dur ? ' conversation' : ' set of notes') + ' with ' + who + (c?.event ? ' at ' + c.event : '') + (topics.length ? ', mainly about ' + topics.slice(0,3).join(', ') : '') + '.' + (amounts.length ? ' Figures mentioned: ' + amounts.slice(0,3).join(', ') + '.' : '') + (dates.length ? ' Timing: ' + dates.slice(0,3).join(', ') + '.' : '');
+  const first = (c?.name || '').split(' ')[0];
+  const follow = 'Hi ' + first + ', thanks for your time' + (c?.event ? ' at ' + c.event : '') + '. A quick recap of what we discussed:\n' + keyPts.slice(0,3).map(k => '• ' + k).join('\n') + (actions.length ? '\n\nNext steps:\n' + actions.slice(0,3).map(a => '• ' + a).join('\n') : '') + '\n\nBest regards,\n' + ((S.cards.find(hasProfile) || {}).name || '');
+  return {title: 'Meeting with ' + (c?.name || 'contact'), summary, key_points:keyPts, action_items:actions.map(a => ({task:a})), decisions:[], amounts, dates, topics, rating, next_step: actions[0] || '', follow_up_message: follow, ai:false};
+}
+async function aiSummary(text, c, meta){
+  const me = S.cards.find(hasProfile) || {};
+  const prompt = 'You turn conversations captured at trade shows and business meetings into a crisp summary for a salesperson.\n' +
+    'My name: ' + (me.name || 'me') + (me.org ? ', ' + me.org : '') + '.\nOther person: ' + (c ? [c.name, c.title, c.org].filter(Boolean).join(', ') : 'unknown') + (c?.event ? '. Met at: ' + c.event : '') + '.\n' +
+    (meta.dur ? 'Length: ' + Math.round(meta.dur/60) + ' minutes.\n' : '') + 'The transcript comes from automatic speech recognition, so it has no punctuation and some words may be wrong. Typed notes are marked [NOTE].\n\n<transcript>\n' + text.slice(0, 60000) + '\n</transcript>\n\n' +
+    'Reply with JSON only, no prose, in the same language as the transcript, using exactly these keys:\n{"title": short title, "summary": 2-3 sentence overview, "key_points": [up to 6 strings], "decisions": [strings], "action_items": [{"task": string, "owner": "me" | "them" | name, "due": string or ""}], "amounts": [figures mentioned], "dates": [dates mentioned], "rating": "hot" | "warm" | "cold", "next_step": one sentence, "follow_up_message": a short friendly follow-up message from me to them, signed with my name}';
+  const raw = await callAI(prompt, 1800), j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+  return {...j, key_points:j.key_points || [], decisions:j.decisions || [], action_items:(j.action_items || []).map(a => typeof a === 'string' ? {task:a} : a), amounts:j.amounts || [], dates:j.dates || [], ai:true};
+}
+async function summarise(text, c, meta){
+  if(hasAI()){ try{ return await aiSummary(text, c, meta); }catch(e){ const s = localSummary(text, c, meta); s.aiError = e.message; return s; } }
+  return localSummary(text, c, meta);
+}
+const fmtDur = s => Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0');
+function summaryHtml(m){
+  const s = m.summary || {}, rl = RATE[s.rating];
+  return '<div class="sum"><div class="meta"><span>'+esc(new Date(m.at).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'</span>'+(m.dur ? '<span>'+fmtDur(m.dur)+'</span>' : '')+(s.ai ? '<span class="aibadge">AI SUMMARY</span>' : '<span>On-phone summary</span>')+(rl ? '<span style="background:'+rl[1]+';color:#fff;border-color:'+rl[1]+'">'+rl[0]+' lead</span>' : '')+'</div>' +
+    (s.aiError ? '<div class="msg bad" style="margin-top:10px">AI summary failed ('+esc(s.aiError)+'). Showing the free summary.</div>' : '') +
+    '<p class="ov">'+esc(s.summary || '')+'</p>' +
+    (s.key_points?.length ? '<h4>Key points</h4><ul>'+s.key_points.map(k => '<li>'+esc(k)+'</li>').join('')+'</ul>' : '') +
+    (s.decisions?.length ? '<h4>Decisions</h4><ul>'+s.decisions.map(k => '<li>'+esc(k)+'</li>').join('')+'</ul>' : '') +
+    (s.action_items?.length ? '<h4>Action items</h4><ul class="acts2">'+s.action_items.map((a,i) => '<li><input type="checkbox" data-done="'+i+'"'+(m.done?.[i] ? ' checked' : '')+'><span>'+esc(a.task)+(a.owner ? ' <b>· '+esc(a.owner)+'</b>' : '')+(a.due ? ' <em>· '+esc(a.due)+'</em>' : '')+'</span></li>').join('')+'</ul>' : '') +
+    (s.amounts?.length || s.dates?.length ? '<h4>Mentioned</h4><div class="meta">'+[...(s.amounts||[]), ...(s.dates||[])].map(x => '<span>'+esc(x)+'</span>').join('')+'</div>' : '') +
+    (s.next_step ? '<h4>Next step</h4><p style="margin:0">'+esc(s.next_step)+'</p>' : '') +
+    (m.text ? '<details><summary>Full transcript</summary><pre>'+esc(m.text)+'</pre></details>' : '') + '</div>';
+}
+function openSummary(c, m){
+  const s = m.summary || {};
+  openDlg('<h3>'+esc(s.title || 'Meeting summary')+'</h3>' + summaryHtml(m) +
+    '<div class="acts">' + (s.follow_up_message ? '<button class="pri" id="sm-send">Send recap</button>' : '') + '<button class="sec" id="sm-copy">Copy summary</button>' + (m.audio ? '<button class="sec" id="sm-play">▶ Recording</button>' : '') +
+    (!s.ai && hasAI() && m.text ? '<button class="sec" id="sm-ai">Redo with AI</button>' : '') + (s.rating && c.rating !== s.rating ? '<button class="sec" id="sm-rate">Set as '+RATE[s.rating][0]+' lead</button>' : '') + '<button class="sec" id="sm-del">Delete</button></div><div class="msg" id="smmsg"></div>');
+  $('dlgbody').querySelectorAll('[data-done]').forEach(x => x.onchange = () => { m.done = m.done || {}; m.done[x.dataset.done] = x.checked; save(); });
+  const plain = () => [s.title, s.summary, s.key_points?.length && 'Key points:\n' + s.key_points.map(k => '• ' + k).join('\n'), s.decisions?.length && 'Decisions:\n' + s.decisions.map(k => '• ' + k).join('\n'), s.action_items?.length && 'Action items:\n' + s.action_items.map(a => '• ' + a.task + (a.owner ? ' (' + a.owner + ')' : '') + (a.due ? ' — ' + a.due : '')).join('\n'), s.next_step && 'Next step: ' + s.next_step].filter(Boolean).join('\n\n');
+  $('sm-copy').onclick = async () => { try{ await navigator.clipboard.writeText(plain()); msg('smmsg','Copied.'); }catch(e){ msg('smmsg','Copy was blocked.', true); } };
+  if($('sm-send')) $('sm-send').onclick = () => {
+    const t = s.follow_up_message; c.followedAt = Date.now(); if(stageOf(c) === 'New') c.stage = 'Contacted'; save(); renderList();
+    if(digits(c.wa || c.tel)) location.href = 'https://wa.me/' + digits(c.wa || c.tel) + '?text=' + encodeURIComponent(t);
+    else if(c.email) location.href = 'mailto:' + c.email + '?subject=' + encodeURIComponent('Recap: ' + (s.title || 'our meeting')) + '&body=' + encodeURIComponent(t);
+    else navigator.clipboard?.writeText(t).then(() => msg('smmsg','Recap copied. This contact has no phone or email.'));
+  };
+  if($('sm-play')) $('sm-play').onclick = async () => { try{ const b = await vGet('m:' + m.id); if(b) new Audio(URL.createObjectURL(b)).play(); }catch(e){} };
+  if($('sm-ai')) $('sm-ai').onclick = async () => { $('sm-ai').innerHTML = '<span class="spin"></span>'; m.summary = await summarise(m.text, c, m); save(); openSummary(c, m); };
+  if($('sm-rate')) $('sm-rate').onclick = () => { c.rating = s.rating; save(); renderList(); $('sm-rate').remove(); };
+  let armed = 0;
+  $('sm-del').onclick = () => { if(Date.now() - armed > 3000){ armed = Date.now(); $('sm-del').textContent = 'Tap again to delete'; return; } c.meetings = (c.meetings || []).filter(x => x !== m); if(m.audio) vDel('m:' + m.id).catch(() => {}); save(); dlg.close(); renderList(); };
+}
+function openNotes(c){
+  const ms = (c.meetings || []).slice().sort((a,b) => b.at - a.at);
+  openDlg('<h3>Notes with '+esc(c.name || 'contact')+'</h3>' +
+    '<div class="crm">' + ms.map(m => '<button type="button" data-m="'+esc(m.id)+'"><span class="ic" style="background:'+(m.summary?.ai ? '#c9973f' : '#0b5cc4')+'">'+(m.summary?.ai ? 'AI' : (m.kind === 'all' ? 'ALL' : 'MTG'))+'</span><span>'+esc(m.summary?.title || 'Meeting')+'<small>'+esc(new Date(m.at).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+(m.dur ? ' · ' + fmtDur(m.dur) : '')+'</small></span></button>').join('') + '</div>' +
+    '<div class="acts"><button class="pri" id="nt-new">Start instant meeting</button>' + (allNotesText(c) ? '<button class="sec" id="nt-all">Summarise all notes</button>' : '') + '</div>');
+  $('dlgbody').querySelectorAll('[data-m]').forEach(b => b.onclick = () => openSummary(c, c.meetings.find(m => m.id === b.dataset.m)));
+  $('nt-new').onclick = () => { dlg.close(); openMeetingMode(c); };
+  if($('nt-all')) $('nt-all').onclick = () => summariseAll(c);
+}
+function allNotesText(c){
+  return [c.note && '[NOTE] ' + c.note, c.voiceText && '[VOICE NOTE] ' + c.voiceText, ...(c.meetings || []).filter(m => m.kind !== 'all' && m.text).map(m => '[MEETING ' + new Date(m.at).toLocaleDateString() + '] ' + m.text)].filter(Boolean).join('\n\n');
+}
+async function summariseAll(c){
+  const text = allNotesText(c); if(!text) return;
+  $('dlgbody').innerHTML = '<p style="padding:30px;text-align:center"><span class="spin"></span><br><br>Summarising everything about '+esc(c.name || 'this contact')+'…</p>';
+  const m = {id:uid(), at:Date.now(), dur:0, kind:'all', text};
+  m.summary = await summarise(text, c, m); m.summary.title = (m.summary.title && m.summary.ai ? m.summary.title : 'Everything about ' + (c.name || 'contact'));
+  c.meetings = [...(c.meetings || []), m]; save(); renderList(); openSummary(c, m);
+}
+
+// ---------- instant meeting mode ----------
+let MT = null;
+function openMeetingMode(c){
+  const lang = pro().lang || 'en-US';
+  MT = {c, lang, text:'', parts:[], notes:[], started:0, elapsed:0, paused:false, rec:null, chunks:[], sr:null, stream:null, tick:0, ac:null};
+  const el = $('meet'); el.hidden = false; $('nav').hidden = true;
+  el.innerHTML = '<div class="top2"><h2>'+(c ? 'Meeting with '+esc(c.name || 'contact') : 'Instant meeting')+'</h2><button type="button" class="x" id="mx" aria-label="Cancel meeting">×</button></div>' +
+    '<div class="langs2" style="display:flex;justify-content:center;margin-top:10px"><div class="mode" id="mlang"><button type="button" data-l="en-US">English</button><button type="button" data-l="ar-AE">عربي</button></div></div>' +
+    '<div class="tm" id="mtm">0:00</div><div class="st" id="mst">Ready when you are</div><div class="lv" id="mlv">'+'<b></b>'.repeat(18)+'</div>' +
+    '<div class="tx" id="mtx"></div>' +
+    '<div class="row"><button type="button" id="mgo" class="stop">Start recording</button></div>';
+  const setL = l => { MT.lang = l; $('mlang').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l)); };
+  setL(lang.startsWith('ar') ? 'ar-AE' : 'en-US');
+  $('mlang').onclick = e => { const b = e.target.closest('[data-l]'); if(b && !MT.started) setL(b.dataset.l); };
+  $('mx').onclick = () => { if(MT.started && !confirmCancel()) return; endMeeting(false); };
+  $('mgo').onclick = startMeeting;
+  if(!SRClass) $('mst').textContent = 'Live transcript isn\'t available in this browser. You can still record and type notes.';
+}
+let cancelArm = 0;
+function confirmCancel(){ if(Date.now() - cancelArm < 3000) return true; cancelArm = Date.now(); $('mst').textContent = 'Tap × again to discard this meeting'; return false; }
+function drawTranscript(interim){
+  const box = $('mtx'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  box.innerHTML = MT.parts.map(p => p.note ? '<span class="nt">✎ '+esc(p.t)+'</span>' : esc(p.t) + ' ').join('') + (interim ? '<span class="int">'+esc(interim)+'</span>' : '');
+  box.dir = MT.lang.startsWith('ar') ? 'rtl' : 'ltr';
+  if(atEnd) box.scrollTop = box.scrollHeight;
+}
+async function startMeeting(){
+  try{ MT.stream = await navigator.mediaDevices.getUserMedia({audio:true}); }catch(e){ $('mst').textContent = 'Microphone permission is needed to record.'; return; }
+  try{ MT.rec = new MediaRecorder(MT.stream); MT.rec.ondataavailable = e => e.data.size && MT.chunks.push(e.data); MT.rec.start(1000); }catch(e){ MT.rec = null; }
+  MT.sr = liveSpeech(MT.lang, t => { MT.parts.push({t}); drawTranscript(''); }, i => drawTranscript(i)); MT.sr?.start();
+  try{ const ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(); an.fftSize = 64; ac.createMediaStreamSource(MT.stream).connect(an); MT.ac = ac; MT.an = an; }catch(e){}
+  MT.started = Date.now(); keepAwake(); navigator.vibrate?.(20);
+  $('mlang').parentElement.hidden = true;
+  $('mgo').parentElement.innerHTML = '<button type="button" id="mpause">Pause</button><button type="button" id="mnote">Add note</button><button type="button" id="mstop" class="stop">Stop &amp; summarise</button>';
+  $('mpause').onclick = togglePause; $('mnote').onclick = addNote; $('mstop').onclick = () => endMeeting(true);
+  const bars = [...$('mlv').children], buf = new Uint8Array(32);
+  const loop = () => {
+    if(!MT) return;
+    const el = MT.elapsed + (MT.paused ? 0 : (Date.now() - MT.started) / 1000);
+    $('mtm').textContent = fmtDur(el);
+    $('mst').innerHTML = MT.paused ? '<i class="p"></i> Paused' : '<i></i> Recording' + (MT.sr ? ' · live transcript on' : '');
+    if(MT.an && !MT.paused){ MT.an.getByteFrequencyData(buf); bars.forEach((b,i) => b.style.height = (6 + buf[i % 32] / 255 * 28) + 'px'); } else bars.forEach(b => b.style.height = '6px');
+    MT.tick = requestAnimationFrame(loop);
+  };
+  loop();
+}
+function togglePause(){
+  if(!MT.paused){ MT.elapsed += (Date.now() - MT.started) / 1000; MT.paused = true; MT.rec?.state === 'recording' && MT.rec.pause(); MT.sr?.stop(); $('mpause').textContent = 'Resume'; }
+  else { MT.started = Date.now(); MT.paused = false; MT.rec?.state === 'paused' && MT.rec.resume(); MT.sr = liveSpeech(MT.lang, t => { MT.parts.push({t}); drawTranscript(''); }, i => drawTranscript(i)); MT.sr?.start(); $('mpause').textContent = 'Pause'; }
+}
+function addNote(){
+  const row = $('mnote').parentElement;
+  if($('mnin')) return;
+  const f = document.createElement('form'); f.style.cssText = 'display:flex;gap:8px;width:100%';
+  f.innerHTML = '<input id="mnin" placeholder="Type a quick note…" style="flex:1;background:#ffffff1f;color:#fff;border-color:#ffffff33"><button type="submit" style="background:#fff;color:#0a2a5e">Add</button>';
+  row.before(f); $('mnin').focus();
+  f.onsubmit = e => { e.preventDefault(); const t = $('mnin').value.trim(); if(t){ MT.parts.push({t, note:true}); drawTranscript(''); } f.remove(); };
+}
+async function endMeeting(keep){
+  if(!MT) return;
+  cancelAnimationFrame(MT.tick);
+  const dur = Math.round(MT.elapsed + (MT.paused || !MT.started ? 0 : (Date.now() - MT.started) / 1000));
+  MT.sr?.stop();
+  const audio = await new Promise(ok => { if(!MT.rec || MT.rec.state === 'inactive') return ok(null); MT.rec.onstop = () => ok(new Blob(MT.chunks, {type:MT.chunks[0]?.type || 'audio/webm'})); MT.rec.stop(); });
+  MT.stream?.getTracks().forEach(t => t.stop()); try{ MT.ac?.close(); }catch(e){}
+  try{ wake?.release(); }catch(e){} wake = null;
+  const {c, parts, lang} = MT; MT = null;
+  $('meet').hidden = true; $('nav').hidden = !$('v-view').hidden;
+  if(!keep) return;
+  await new Promise(r => setTimeout(r, 500));
+  const text = parts.map(p => p.note ? '[NOTE] ' + p.t : p.t).join('\n');
+  if(!text.trim() && !audio){ return; }
+  const m = {id:uid(), at:Date.now(), dur, lang, text, audio:!!audio};
+  if(audio){ try{ await vSet('m:' + m.id, audio); }catch(e){ m.audio = false; } }
+  if(c) finishMeeting(c, m); else pickContactFor(m);
+}
+async function finishMeeting(c, m){
+  openDlg('<p style="padding:30px;text-align:center"><span class="spin"></span><br><br>'+(hasAI() ? 'Writing your AI summary…' : 'Summarising on your phone…')+'</p>');
+  m.summary = m.text.trim() ? await summarise(m.text, c, m) : {title:'Meeting recording', summary:'Recording saved. No speech was transcribed, so there\'s nothing to summarise yet.', key_points:[], action_items:[]};
+  c.meetings = [...(c.meetings || []), m];
+  if(stageOf(c) === 'New') { c.stage = 'Contacted'; c.stageAt = Date.now(); }
+  save(); renderList(); openSummary(c, m);
+}
+function pickContactFor(m){
+  const recent = S.contacts.slice(0, 8);
+  openDlg('<h3>Who was the meeting with?</h3><p class="hint">Attach the notes to a contact.</p><div class="crm">' + recent.map(c => '<button type="button" data-id="'+esc(c.id)+'"><span class="mono" style="width:36px;height:36px;font-size:13px">'+esc(initials(c.name))+'</span><span>'+esc(c.name || c.email || 'Contact')+'<small>'+esc([c.org, c.event].filter(Boolean).join(' · '))+'</small></span></button>').join('') + '</div>' +
+    '<form id="pcf" style="margin-top:16px"><p class="sect" style="margin:0">Or a new contact</p><div class="two"><label>Name<input id="pc-name" required></label><label>Company<input id="pc-org"></label></div><div class="acts"><button class="pri" type="submit">Save meeting</button></div></form>');
+  $('dlgbody').querySelectorAll('[data-id]').forEach(b => b.onclick = () => finishMeeting(S.contacts.find(c => c.id === b.dataset.id), m));
+  $('pcf').onsubmit = e => { e.preventDefault(); const c = {name:$('pc-name').value.trim(), org:$('pc-org').value.trim(), event:S.event.on ? S.event.name : '', stage:'New', at:Date.now(), id:uid()}; S.contacts.unshift(c); save(); autoHook(c); finishMeeting(c, m); };
 }
 
 // ---------- CRM exports + webhook ----------
@@ -885,6 +1119,8 @@ $('t-backup').addEventListener('click', openBackup);
 $('vlangs').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; S.vlang = b.dataset.l; $('vlangs').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); paint($('vcard'), S.viewing, S.vlang); pop($('vcard')); });
 $('t-lock').addEventListener('click', openLock);
 $('t-applock').addEventListener('click', openAppLock);
+$('t-pro').addEventListener('click', openPro);
+$('meetcta').addEventListener('click', () => { stopCam(); openMeetingMode(null); });
 for(const id of ['b-c1','b-c2']) $(id).addEventListener('input', () => { card().t = 'custom'; card().c1 = $('b-c1').value; card().c2 = $('b-c2').value; save(); renderCard(); applyTheme($('swc'), card()); });
 $('logo').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if(!f) return;
@@ -937,15 +1173,15 @@ $('paper').addEventListener('change', async e => {
   }catch(err){ msg('scanmsg','The card reader couldn\'t start: ' + (err && err.message || err), true); }
 });
 for(const f of ['name','title','org','tel','email','url']) $('f-'+f).addEventListener('input', refreshFound);
-const resetVoiceRate = () => { S.pendingVoice = null; S.pendingRate = ''; voicePreview($('s-voice'), null); const rb = $('s-voice').querySelector('[data-rec]'); rb.textContent = 'Record voice note'; rb.classList.remove('on'); $('s-rate').querySelectorAll('[data-r]').forEach(o => o.setAttribute('aria-pressed','false')); };
+const resetVoiceRate = () => { S.pendingVoice = null; S.pendingVoiceText = ''; S.pendingRate = ''; voicePreview($('s-voice'), null); const rb = $('s-voice').querySelector('[data-rec]'); rb.textContent = 'Record voice note'; rb.classList.remove('on'); $('s-rate').querySelectorAll('[data-r]').forEach(o => o.setAttribute('aria-pressed','false')); };
 $('s-rate').addEventListener('click', e => { const x = e.target.closest('[data-r]'); if(!x) return; S.pendingRate = S.pendingRate === x.dataset.r ? '' : x.dataset.r; $('s-rate').querySelectorAll('[data-r]').forEach(o => o.setAttribute('aria-pressed', o.dataset.r === S.pendingRate)); navigator.vibrate?.(8); });
-$('s-voice').querySelector('[data-rec]').addEventListener('click', e => toggleRecord(e.currentTarget, bl => { S.pendingVoice = bl; voicePreview($('s-voice'), bl); }));
+$('s-voice').querySelector('[data-rec]').addEventListener('click', e => toggleRecord(e.currentTarget, (bl, tx) => { S.pendingVoice = bl; S.pendingVoiceText = tx; voicePreview($('s-voice'), bl); }));
 $('discard').addEventListener('click', () => { S.pending = null; $('found').hidden = true; $('sf').reset(); resetVoiceRate(); msg('scanmsg',''); });
 $('sf').addEventListener('submit', e => {
   e.preventDefault(); if(!S.pending) return; refreshFound();
   const c = {...S.pending, event:$('s-event').value.trim(), note:$('s-note').value.trim(), rating:S.pendingRate, stage:'New', at:Date.now(), id:uid()};
   const days = $('s-rem').value;
-  if(S.pendingVoice){ c.voice = true; vSet(c.id, S.pendingVoice).catch(() => { c.voice = false; save(); }); }
+  if(S.pendingVoice){ c.voice = true; c.voiceText = S.pendingVoiceText || ''; vSet(c.id, S.pendingVoice).catch(() => { c.voice = false; save(); }); }
   S.contacts.unshift(c); save(); autoHook(c);
   if(days) setReminder(c, days);
   S.pending = null; $('sf').reset(); resetVoiceRate(); $('found').hidden = true;
@@ -962,6 +1198,7 @@ $('list').addEventListener('click', e => {
   const c = S.contacts.find(k => k.id === b.dataset.id); if(!c) return;
   const a = b.dataset.a;
   if(a === 'play') playVoice(c);
+  if(a === 'notes') openNotes(c);
   if(a === 'meet') openMeeting(c);
   if(a === 'vcf') saveVcf(c);
   if(a === 'fu') openFollowUp(c);
@@ -971,20 +1208,22 @@ $('list').addEventListener('click', e => {
     $('dlgbody').querySelectorAll('[data-days]').forEach(x => x.onclick = () => { setReminder(c, x.dataset.days); dlg.close(); renderList(); });
   }
   if(a === 'edit'){
-    openDlg('<h3>'+esc(c.name || 'Contact')+'</h3><div class="acts" style="margin-top:12px"><button class="sec" type="button" id="e-vcf">Save to phone contacts</button></div><form id="ef" style="margin-top:14px"><div class="two"><label>Name<input id="e-name"></label><label>Job title<input id="e-title"></label></div><label>Company<input id="e-org"></label><div class="two"><label>Phone<input id="e-tel" type="tel"></label><label>Email<input id="e-email" type="email"></label></div><label>Where you met<input id="e-event" list="events"></label>' +
+    openDlg('<h3>'+esc(c.name || 'Contact')+'</h3><div class="acts" style="margin-top:12px"><button class="pri" type="button" id="e-meet">Start instant meeting</button><button class="sec" type="button" id="e-notes">Notes &amp; summaries</button><button class="sec" type="button" id="e-vcf">Save to phone contacts</button></div><form id="ef" style="margin-top:14px"><div class="two"><label>Name<input id="e-name"></label><label>Job title<input id="e-title"></label></div><label>Company<input id="e-org"></label><div class="two"><label>Phone<input id="e-tel" type="tel"></label><label>Email<input id="e-email" type="email"></label></div><label>Where you met<input id="e-event" list="events"></label>' +
       '<div class="two"><div><span class="lbl">Lead rating</span><div class="rate" id="e-rate">'+Object.entries(RATE).map(([k,[l]]) => '<button type="button" data-r="'+k+'" aria-pressed="'+(c.rating===k)+'">'+l+'</button>').join('')+'</div></div><label>Stage<select id="e-stage">'+STAGES.map(st => '<option'+(stageOf(c)===st ? ' selected' : '')+'>'+st+'</option>').join('')+'</select></label></div>' +
       '<label>Note<textarea id="e-note" rows="3"></textarea></label><div><span class="lbl">Voice note</span><div class="voice" id="e-voice"><button type="button" class="sec rec" data-rec>'+(c.voice ? 'Re-record' : 'Record voice note')+'</button>'+(c.voice ? '<button type="button" class="sec play" id="e-vdel">Delete voice note</button>' : '')+'</div></div>' +
       '<div class="acts"><button class="pri" type="submit">Save</button><button class="sec" type="button" id="e-del">Delete contact</button></div></form>');
-    let eRate = c.rating || '', eVoice = null, eVdel = false;
+    let eRate = c.rating || '', eVoice = null, eVoiceText = '', eVdel = false;
     $('e-vcf').onclick = () => saveVcf(c);
+    $('e-meet').onclick = () => { dlg.close(); openMeetingMode(c); };
+    $('e-notes').onclick = () => openNotes(c);
     $('e-rate').onclick = ev => { const x = ev.target.closest('[data-r]'); if(!x) return; eRate = eRate === x.dataset.r ? '' : x.dataset.r; $('e-rate').querySelectorAll('[data-r]').forEach(o => o.setAttribute('aria-pressed', o.dataset.r === eRate)); };
     if(c.voice) vGet(c.id).then(bl => voicePreview($('e-voice'), bl)).catch(() => {});
-    $('e-voice').querySelector('[data-rec]').onclick = ev => toggleRecord(ev.currentTarget, bl => { eVoice = bl; eVdel = false; voicePreview($('e-voice'), bl); });
+    $('e-voice').querySelector('[data-rec]').onclick = ev => toggleRecord(ev.currentTarget, (bl, tx) => { eVoice = bl; eVoiceText = tx; eVdel = false; voicePreview($('e-voice'), bl); });
     if($('e-vdel')) $('e-vdel').onclick = () => { eVdel = true; eVoice = null; voicePreview($('e-voice'), null); $('e-vdel').remove(); };
     for(const f of ['name','title','org','tel','email','event','note']) $('e-'+f).value = c[f] || '';
     $('ef').onsubmit = async ev => { ev.preventDefault(); for(const f of ['name','title','org','tel','email','event','note']) c[f] = $('e-'+f).value.trim();
       c.rating = eRate; if(c.stage !== $('e-stage').value){ c.stage = $('e-stage').value; c.stageAt = Date.now(); }
-      try{ if(eVoice){ await vSet(c.id, eVoice); c.voice = true; } else if(eVdel){ await vDel(c.id); c.voice = false; } }catch(err){}
+      try{ if(eVoice){ await vSet(c.id, eVoice); c.voice = true; c.voiceText = eVoiceText || ''; } else if(eVdel){ await vDel(c.id); c.voice = false; c.voiceText = ''; } }catch(err){}
       save(); dlg.close(); renderList(); };
     let armed = 0;
     $('e-del').onclick = () => { if(Date.now() - armed > 3000){ armed = Date.now(); $('e-del').textContent = 'Tap again to delete'; return; } S.contacts = S.contacts.filter(k => k !== c); if(c.voice) vDel(c.id).catch(() => {}); save(); dlg.close(); renderList(); };
