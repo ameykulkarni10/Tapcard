@@ -419,8 +419,8 @@ async function drawBackground(p){
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
   const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(0, 0, W, H);
   const r = x.createRadialGradient(W*0.85, H*0.1, 0, W*0.85, H*0.1, W*0.6); r.addColorStop(0, '#ffffff22'); r.addColorStop(1, '#ffffff00'); x.fillStyle = r; x.fillRect(0, 0, W, H);
-  try{ await document.fonts.load('400 64px "Libre Baskerville"'); await document.fonts.load('500 34px Barlow'); }catch(e){}
-  const font = (w, s) => w + ' ' + s + 'px ' + (w >= 700 ? '"Libre Baskerville", Georgia, serif' : 'Barlow, Arial, sans-serif');
+  try{ await document.fonts.load('800 64px Inter'); await document.fonts.load('500 34px Inter'); }catch(e){}
+  const font = (w, s) => (w >= 700 ? 800 : w) + ' ' + s + 'px Inter, Arial, sans-serif';
   if(p.logo){ try{ const lg = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = p.logo; }); const h = 90, w = Math.min(260, lg.width * h / lg.height);
     x.fillStyle = '#ffffff'; roundRect(x, W - w - 130, 70, w + 40, h + 40, 18); x.fill(); x.drawImage(lg, W - w - 110, 90, w, h); }catch(e){} }
   x.fillStyle = ink; x.font = font(800, 64); x.fillText(p.name || '', 90, 150);
@@ -471,8 +471,8 @@ async function drawLock(p){
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
   const g = x.createLinearGradient(0, 0, W*0.4, H); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(0, 0, W, H);
   const r = x.createRadialGradient(W*0.9, H*0.05, 0, W*0.9, H*0.05, W*1.1); r.addColorStop(0, '#ffffff26'); r.addColorStop(1, '#ffffff00'); x.fillStyle = r; x.fillRect(0, 0, W, H);
-  try{ await document.fonts.load('400 76px "Libre Baskerville"'); await document.fonts.load('500 44px Barlow'); }catch(e){}
-  const font = (w, s) => w + ' ' + s + 'px ' + (w >= 700 ? '"Libre Baskerville", Georgia, serif' : 'Barlow, Arial, sans-serif');
+  try{ await document.fonts.load('800 76px Inter'); await document.fonts.load('500 44px Inter'); }catch(e){}
+  const font = (w, s) => (w >= 700 ? 800 : w) + ' ' + s + 'px Inter, Arial, sans-serif';
   // keep the top ~38% clear for the lock-screen clock
   const s = 640, qx = (W - s)/2, qy = 1080;
   x.fillStyle = '#fff'; roundRect(x, qx - 48, qy - 48, s + 96, s + 96, 56); x.fill();
@@ -1014,7 +1014,7 @@ function showLock(){
   const L = getLock(); if(!L || unlocked) return;
   let pin = '';
   const el = $('lock'); el.hidden = false; $('nav').hidden = true;
-  el.innerHTML = '<div class="in"><span class="logo" style="width:54px;height:54px;border-radius:16px"><i></i></span><h2>Tappio is locked</h2><div class="dots" id="ldots">'+'<i></i>'.repeat(L.len)+'</div><div class="err" id="lerr"></div>' +
+  el.innerHTML = '<div class="in"><img class="logo-img" src="logo-mark.svg" alt="" width="64" height="64"><h2>Tappio is locked</h2><div class="dots" id="ldots">'+'<i></i>'.repeat(L.len)+'</div><div class="err" id="lerr"></div>' +
     '<div class="pad">'+[1,2,3,4,5,6,7,8,9].map(n => '<button type="button" data-k="'+n+'">'+n+'</button>').join('')+'<span></span><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Delete">⌫</button></div>' +
     (L.bio ? '<button type="button" class="bio" id="lbio">Use Face ID / fingerprint</button>' : '') + '</div>';
   const dots = () => $('ldots').querySelectorAll('i').forEach((d,i) => d.classList.toggle('f', i < pin.length));
@@ -1270,6 +1270,14 @@ function setMode(m){
 $('mode').addEventListener('click', e => { const b = e.target.closest('button'); if(b) setMode(b.dataset.m); });
 setMode((() => { try{ return localStorage.getItem('tapcard-mode') || 'auto'; }catch(e){ return 'auto'; } })());
 
+// ---------- splash ----------
+(() => {
+  const sp = $('splash'); if(!sp || document.documentElement.classList.contains('nosplash')) { sp?.remove(); return; }
+  try{ sessionStorage.setItem('tappio-splash','1'); }catch(e){}
+  const done = () => { sp.classList.add('out'); setTimeout(() => sp.remove(), 600); };
+  const t = setTimeout(done, matchMedia('(prefers-reduced-motion: reduce)').matches ? 700 : 2100);
+  sp.addEventListener('click', () => { clearTimeout(t); done(); });
+})();
 // ---------- start ----------
 renderMine(); renderList(); route();
 window.addEventListener('hashchange', route);

@@ -6,12 +6,14 @@
 <meta name="theme-color" content="#f2f2f0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c0c0d" media="(prefers-color-scheme: dark)">
 <title>Tappio</title>
+<script>try{if(/^#c=/.test(location.hash)||sessionStorage.getItem("tappio-splash"))document.documentElement.classList.add("nosplash")}catch(e){}</script>
 <script>try{var m=localStorage.getItem("tapcard-mode");if(m==="light"||m==="dark")document.documentElement.dataset.theme=m}catch(e){}</script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/svg+xml" href="logo-mark.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tappio">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f9,#070c16);--surf:light-dark(#ffffff,#0f1727);--ink:light-dark(#0b1830,#eef2f8);--mute:light-dark(#66718a,#93a0b8);--line:light-dark(#e2e7ef,#1f2a3d);--field:light-dark(#f6f8fb,#0b1322);--em:#0b5cc4;--em2:#0a2246;--mint:#d7e6ff;--accent:#e2c9a0;--shadow:0 1px 2px #0000000d,0 12px 32px -12px #0a1f4433}
 *{box-sizing:border-box;min-width:0}
@@ -330,12 +332,48 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
 <link rel="stylesheet" href="titanium.css">
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+  <div class="sp-in">
+    <svg class="sp-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="spti" x1="0" y1="0" x2="1" y2=".45">
+      <stop offset="0" stop-color="#cfd2d7"/><stop offset=".2" stop-color="#f8f9fb"/><stop offset=".42" stop-color="#b3b6bc"/>
+      <stop offset=".62" stop-color="#f0f2f5"/><stop offset=".82" stop-color="#9fa3aa"/><stop offset="1" stop-color="#e2e4e8"/>
+    </linearGradient>
+    <radialGradient id="spor" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffa070"/><stop offset=".5" stop-color="#ff5b1f"/><stop offset="1" stop-color="#e03a00"/></radialGradient>
+    <linearGradient id="spbg" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#202024"/><stop offset="1" stop-color="#09090a"/></linearGradient>
+    <radialGradient id="spgl" cx=".72" cy=".3" r=".5"><stop offset="0" stop-color="#ff5b1f" stop-opacity=".35"/><stop offset="1" stop-color="#ff5b1f" stop-opacity="0"/></radialGradient>
+    <clipPath id="spsq"><rect width="512" height="512" rx="118"/></clipPath>
+  </defs>
+  <g clip-path="url(#spsq)">
+    <rect width="512" height="512" fill="url(#spbg)"/>
+    <rect width="512" height="512" fill="url(#spgl)"/>
+    <g fill="none" stroke="#ff5b1f" class="sp-rip">
+      <circle cx="350" cy="178" r="96" stroke-width="10" opacity=".45"/>
+      <circle cx="350" cy="178" r="150" stroke-width="6" opacity=".2"/>
+    </g>
+    <g class="sp-card"><g transform="translate(-10 -14) rotate(-12 240 300) scale(1.04)">
+      <rect x="92" y="212" width="290" height="180" rx="32" fill="#000" opacity=".35" transform="translate(6 16)"/>
+      <rect x="92" y="212" width="290" height="180" rx="32" fill="url(#spti)"/>
+      <rect x="93" y="213" width="288" height="178" rx="31" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
+      <rect x="126" y="252" width="50" height="38" rx="9" fill="#18181a"/>
+      <rect x="126" y="336" width="132" height="16" rx="8" fill="#18181a"/>
+    </g>
+    </g><g class="sp-dot"><circle cx="350" cy="178" r="46" fill="url(#spor)"/>
+    <circle cx="336" cy="162" r="12" fill="#fff" opacity=".35"/></g>
+  </g>
+</svg>
+
+    <div class="sp-wm"><span>t</span><span>a</span><span>p</span><span>p</span><i>i</i><i>o</i></div>
+    <div class="sp-tag">Your card, one tap away.</div>
+  </div>
+</div>
 
 <header>
   <div class="wrap">
     <div class="top">
       <button type="button" class="hb" id="menu" aria-label="Open menu" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
-      <div class="brand"><span class="logo"><i></i></span><div><h1 class="wm">tapp<i>io</i></h1><p id="tagline">Share your card by QR or NFC</p></div></div>
+      <div class="brand"><img class="logo-img" src="logo-mark.svg" alt="" width="40" height="40"><div><h1 class="wm">tapp<i>io</i></h1><p id="tagline">Share your card by QR or NFC</p></div></div>
       
     </div>
   </div>
@@ -343,7 +381,7 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
 
 <div class="scrim" id="scrim" hidden></div>
 <aside class="side" id="side" aria-label="Menu">
-  <div class="side-hd"><span class="logo"><i></i></span><b class="wm">tapp<i>io</i></b><button type="button" class="hb" id="menux" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="side-hd"><img class="logo-img" src="logo-mark.svg" alt="" width="40" height="40"><b class="wm">tapp<i>io</i></b><button type="button" class="hb" id="menux" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <nav class="side-nav">
     <button type="button" data-v="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><circle cx="8.5" cy="11" r="2.2"/><path d="M5.5 16c.6-1.5 1.7-2.2 3-2.2s2.4.7 3 2.2M14.5 10h4M14.5 13.5h3"/></svg><span>My card</span></button>
     <button type="button" data-v="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>Edit card</span></button>
