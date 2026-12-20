@@ -10,6 +10,7 @@ const FORM = ['label','name','title','org','tel','wa','email','url','adr','li','
 
 // [id, label, gradient start, gradient end, text, subtext, brand colour]
 const THEMES = [
+  ['navy','Navy','#13397a','#050f24','#ffffff','#b9cdf0','#0b5cc4'],
   ['emerald','Emerald','#0d5a4a','#03241d','#ffffff','#cfe8dc','#0b5b4b'],
   ['onyx','Onyx','#2a2a2a','#050505','#ffffff','#b9b9b9','#111111'],
   ['pearl','Pearl','#fafaf8','#e1e3e0','#141816','#5f6763','#1d2522'],
@@ -21,7 +22,7 @@ const THEMES = [
   ['ocean','Ocean','#10a0a8','#073a52','#ffffff','#d4f5f1','#0b5c78'],
   ['burgundy','Burgundy','#7a1a30','#26050d','#ffffff','#efcfa0','#6a1428'],
 ];
-const theme = p => THEMES.some(t => t[0] === p.t) ? p.t : 'emerald';
+const theme = p => THEMES.some(t => t[0] === p.t) ? p.t : 'navy';
 const themeOf = p => THEMES.find(t => t[0] === theme(p));
 
 let S = {cards:[], active:0, contacts:[], pending:null, viewing:null, filter:''};
@@ -134,7 +135,7 @@ const ICON = {
   adr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
   wa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5 5 16a8.5 8.5 0 1 1 3.2 3.2z"/><path d="M9 9.5c.3 2 1.8 3.8 3.9 4.6l1.1-1.1 2 1-.4 1.6c-3.6.2-7.5-3.6-7.4-7.3L9.8 8l1 2z"/></svg>',
 };
-const LINKROWS = [['wa','WhatsApp','#25a35a'],['tel','Call','#0b5b4b'],['email','Email','#3b5bdb'],['li','LinkedIn','#0a66c2'],['ig','Instagram','#c13584'],['x','X','#111'],['url','Website','#495057'],['adr','Location','#c2410c']];
+const LINKROWS = [['wa','WhatsApp','#25a35a'],['tel','Call','#0a2a5e'],['email','Email','#3b5bdb'],['li','LinkedIn','#0a66c2'],['ig','Instagram','#c13584'],['x','X','#111'],['url','Website','#495057'],['adr','Location','#c2410c']];
 function linksHtml(p){
   return LINKROWS.map(([k,label,col]) => {
     const v = k === 'wa' ? (p.wa || '') : p[k]; if(!v) return '';
@@ -365,8 +366,8 @@ async function drawBackground(p){
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
   const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(0, 0, W, H);
   const r = x.createRadialGradient(W*0.85, H*0.1, 0, W*0.85, H*0.1, W*0.6); r.addColorStop(0, '#ffffff22'); r.addColorStop(1, '#ffffff00'); x.fillStyle = r; x.fillRect(0, 0, W, H);
-  try{ await document.fonts.load('700 64px Manrope'); }catch(e){}
-  const font = (w, s) => w + ' ' + s + 'px Manrope, Arial, sans-serif';
+  try{ await document.fonts.load('400 64px "Libre Baskerville"'); await document.fonts.load('500 34px Barlow'); }catch(e){}
+  const font = (w, s) => w + ' ' + s + 'px ' + (w >= 700 ? '"Libre Baskerville", Georgia, serif' : 'Barlow, Arial, sans-serif');
   x.fillStyle = ink; x.font = font(800, 64); x.fillText(p.name || '', 90, 150);
   x.fillStyle = sub; x.font = font(500, 34); x.fillText([p.title, p.org].filter(Boolean).join('  ·  '), 92, 205);
   // QR panel bottom-right
@@ -415,8 +416,8 @@ async function drawLock(p){
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
   const g = x.createLinearGradient(0, 0, W*0.4, H); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(0, 0, W, H);
   const r = x.createRadialGradient(W*0.9, H*0.05, 0, W*0.9, H*0.05, W*1.1); r.addColorStop(0, '#ffffff26'); r.addColorStop(1, '#ffffff00'); x.fillStyle = r; x.fillRect(0, 0, W, H);
-  try{ await document.fonts.load('800 80px Manrope'); }catch(e){}
-  const font = (w, s) => w + ' ' + s + 'px Manrope, Arial, sans-serif';
+  try{ await document.fonts.load('400 76px "Libre Baskerville"'); await document.fonts.load('500 44px Barlow'); }catch(e){}
+  const font = (w, s) => w + ' ' + s + 'px ' + (w >= 700 ? '"Libre Baskerville", Georgia, serif' : 'Barlow, Arial, sans-serif');
   // keep the top ~38% clear for the lock-screen clock
   const s = 640, qx = (W - s)/2, qy = 1080;
   x.fillStyle = '#fff'; roundRect(x, qx - 48, qy - 48, s + 96, s + 96, 56); x.fill();
