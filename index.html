@@ -247,6 +247,50 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
 .booth .x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;background:#ffffff1f;color:#fff;font-size:22px}
 .booth .nav2{display:flex;gap:10px}
 .booth .nav2 button{min-height:40px;background:#ffffff1f;color:#fff;font-size:14px}
+
+.selrow{display:flex;gap:10px;margin:-4px 0 14px}.selrow select{flex:1;min-height:42px;padding:8px 12px;font-size:15px}
+.lbl{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
+.rate{display:inline-flex;gap:4px;padding:3px;border-radius:12px;background:var(--field);border:1px solid var(--line)}
+.rate button{min-height:32px;padding:0 12px;font-size:13px;border-radius:9px;background:none;color:var(--mute)}
+.rate.big3 button{min-height:40px;padding:0 18px;font-size:14px}
+.rate button[aria-pressed=true][data-r=hot]{background:#d9480f;color:#fff}
+.rate button[aria-pressed=true][data-r=warm]{background:#f59f00;color:#231300}
+.rate button[aria-pressed=true][data-r=cold]{background:#4c6ef5;color:#fff}
+.lead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lead select{width:auto;min-height:38px;padding:6px 10px;font-size:14px;border-radius:12px}
+.chip2{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+.voice{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.voice audio{height:40px;max-width:100%}
+.rec.on{background:#d92d3a;color:#fff;border-color:#d92d3a}
+.rec.on::before{content:"";width:8px;height:8px;border-radius:50%;background:#fff;display:inline-block;margin-inline-end:8px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+.play{min-height:36px;padding:0 12px;font-size:13px}
+.brandp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.brandp input[type=color]{padding:4px;min-height:46px;cursor:pointer}
+.logorow{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--surf);flex-wrap:wrap}
+.logorow>div{flex:1 1 160px;font-size:15px}
+.logo-prev{width:46px;height:46px;border-radius:12px;background:var(--field) center/contain no-repeat;border:1px solid var(--line);flex:none}
+.card img.mono{object-fit:contain;background:#fff;padding:5px}
+.sw .card[data-t=custom]::after{content:"+";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:22px;border:0;opacity:.8}
+.crm{display:grid;gap:8px;margin-top:14px}
+.crm button{display:flex;align-items:center;gap:12px;text-align:start;min-height:58px;padding:10px 14px;background:var(--surf);border:1px solid var(--line);color:var(--ink);font-size:15px}
+.crm button small{display:block;color:var(--mute);font-weight:500;font-size:12px;letter-spacing:0}
+.crm .ic{width:36px;height:36px;font-size:11px}
+.hook{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:16px;display:grid;gap:10px}
+.hook h4{margin:0;font-size:16px}
+.sw2{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;color:var(--ink)}
+.sw2 input{width:22px;height:22px;min-height:0;accent-color:#0b5cc4}
+.times{display:grid;gap:10px;margin-top:12px}
+.lock{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:linear-gradient(160deg,#13397a,#050f24);color:#fff;padding:24px;text-align:center}
+.lock .in{display:grid;gap:18px;justify-items:center;width:min(320px,100%)}
+.lock h2{font-size:24px;font-weight:400}
+.dots{display:flex;gap:14px;height:16px}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid #ffffffaa}.dots i.f{background:#fff;border-color:#fff}
+.dots.shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}
+.pad button{height:72px;min-height:72px;border-radius:50%;background:#ffffff1a;color:#fff;font-size:26px;font-weight:500;padding:0}
+.pad button:active{background:#ffffff40}
+.lock .bio{background:#ffffff1a;color:#fff;border:0;min-height:46px}
+.lock .err{min-height:20px;color:#ffc9c9;font-size:14px}
 </style>
 </head>
 <body>
@@ -319,6 +363,11 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
 
       <h3 style="font-size:16px;margin-top:22px">Card design</h3>
       <div class="themes" id="themes" role="group" aria-label="Card design"></div>
+      <div class="brandp" id="brandp" hidden>
+        <label>Main colour<input type="color" id="b-c1" value="#13397a"></label>
+        <label>Second colour<input type="color" id="b-c2" value="#050f24"></label>
+      </div>
+      <div class="logorow"><span class="logo-prev" id="logoprev"></span><div><b>Company logo</b><span class="hint" style="display:block;margin:0">Shows on your card on this phone, in booth mode and on your virtual background.</span></div><label class="btn" style="min-height:40px;font-size:14px">Upload<input type="file" id="logo" accept="image/*"></label><button type="button" class="sec" id="logodel" hidden style="min-height:40px;font-size:14px">Remove</button></div>
 
       <div class="acts">
         <button class="pri" id="share">Share my link</button>
@@ -334,6 +383,7 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
         <button type="button" class="tool" id="t-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><rect x="9" y="11" width="6" height="6" rx="1"/><path d="M10 6h4"/></svg><span>Lock screen QR<small>Phone wallpaper</small></span></button>
         <button type="button" class="tool" id="t-booth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 21h8M12 16v5M8 8h3v3H8zM13 8h3M13 11h3"/></svg><span>Booth mode<small>Full-screen QR</small></span></button>
         <button type="button" class="tool" id="t-backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Backup &amp; restore<small>Move to a new phone</small></span></button>
+        <button type="button" class="tool" id="t-applock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>App lock<small>PIN or Face ID</small></span></button>
       </div>
     </div>
 
@@ -411,7 +461,9 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
           </details>
           <label>Where you met<input id="s-event" placeholder="e.g. GITEX, Hall 4" list="events"></label>
           <datalist id="events"></datalist>
+          <div><span class="lbl">Lead rating</span><div class="rate big3" id="s-rate"><button type="button" data-r="hot">Hot</button><button type="button" data-r="warm">Warm</button><button type="button" data-r="cold">Cold</button></div></div>
           <label>Note<textarea id="s-note" rows="3" placeholder="e.g. wants pricing, follow up in Jan"></textarea></label>
+          <div class="voice" id="s-voice"><button type="button" class="sec rec" data-rec>Record voice note</button></div>
           <label>Follow-up reminder<select id="s-rem"><option value="">No reminder</option><option value="1">Tomorrow</option><option value="3">In 3 days</option><option value="7">Next week</option><option value="14">In 2 weeks</option></select></label>
           <div class="acts"><button class="pri" type="submit">Save contact</button><button class="sec" type="button" id="discard">Discard</button></div>
         </form>
@@ -424,11 +476,12 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
 <section id="v-list" hidden>
   <div class="bar">
     <input id="q" type="search" placeholder="Search name, company, event or note" aria-label="Search contacts">
-    <button class="sec" id="exportcsv">Export CSV</button>
-    <button class="sec" id="exportall">Export .vcf</button>
+    <button class="pri" id="crm">Export &amp; CRM</button>
   </div>
   <div class="stats" id="stats"></div>
+  <div class="byev" id="pipe" hidden></div>
   <div class="byev" id="byev" hidden></div>
+  <div class="selrow"><select id="fl-rate" aria-label="Filter by rating"><option value="">All ratings</option><option value="hot">Hot</option><option value="warm">Warm</option><option value="cold">Cold</option></select><select id="fl-stage" aria-label="Filter by stage"></select></div>
   <div class="filters" id="filters"></div>
   <div class="list" id="list"></div>
   <div class="msg" id="listmsg" role="status"></div>
@@ -436,6 +489,7 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
 </main>
 
 <div class="booth" id="booth" hidden role="dialog" aria-label="Booth mode"></div>
+<div class="lock" id="lock" hidden role="dialog" aria-label="TapCard is locked"></div>
 <input type="file" id="restore" accept="application/json,.json" hidden>
 <dialog id="dlg"><div class="dl" id="dlgbody"></div></dialog>
 

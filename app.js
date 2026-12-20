@@ -5,7 +5,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const KEY = 'tapcard';
 
 // Fields carried in a card link (short keys keep the QR small)
-const F = ['name','title','org','tel','wa','email','url','adr','li','ig','x','bio','t','na','ta','oa'];
+const F = ['name','title','org','tel','wa','email','url','adr','li','ig','x','bio','t','na','ta','oa','c1','c2'];
 const FORM = ['label','name','title','org','tel','wa','email','url','adr','li','ig','x','bio','na','ta','oa'];
 
 // [id, label, gradient start, gradient end, text, subtext, brand colour]
@@ -22,8 +22,25 @@ const THEMES = [
   ['ocean','Ocean','#10a0a8','#073a52','#ffffff','#d4f5f1','#0b5c78'],
   ['burgundy','Burgundy','#7a1a30','#26050d','#ffffff','#efcfa0','#6a1428'],
 ];
-const theme = p => THEMES.some(t => t[0] === p.t) ? p.t : 'navy';
-const themeOf = p => THEMES.find(t => t[0] === theme(p));
+const HEX = /^#[0-9a-f]{6}$/i;
+const isCustom = p => p.t === 'custom' && HEX.test(p.c1 || '') && HEX.test(p.c2 || '');
+const theme = p => isCustom(p) ? 'custom' : THEMES.some(t => t[0] === p.t) ? p.t : 'navy';
+const lum = h => { const n = parseInt(h.slice(1),16), c = [n>>16, n>>8&255, n&255].map(v => { v /= 255; return v <= .03928 ? v/12.92 : ((v+.055)/1.055)**2.4; }); return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
+const mix = (a, b, t) => '#' + [0,1,2].map(i => { const x = parseInt(a.slice(1+2*i,3+2*i),16), y = parseInt(b.slice(1+2*i,3+2*i),16); return Math.round(x + (y-x)*t).toString(16).padStart(2,'0'); }).join('');
+function customTheme(p){
+  const c1 = p.c1, c2 = p.c2, light = lum(mix(c1, c2, .5)) > .42;
+  return ['custom','Custom',c1,c2, light ? '#141816' : '#ffffff', light ? mix(c1,'#000000',.55) : mix(c1,'#ffffff',.72), light ? mix(c1,'#000000',.35) : c1];
+}
+const themeOf = p => isCustom(p) ? customTheme(p) : THEMES.find(t => t[0] === theme(p));
+function applyTheme(el, p){
+  const props = ['--bgc','--ink','--sub','--txt','--ln','--mb','--mi','--glow','--sheen'];
+  if(!isCustom(p)){ props.forEach(k => el.style.removeProperty(k)); return; }
+  const [, , c1, c2, ink, sub] = customTheme(p), light = ink !== '#ffffff';
+  el.style.setProperty('--bgc', 'radial-gradient(110% 90% at 100% 0%,'+c1+'66 0%,transparent 60%),linear-gradient(150deg,'+c1+','+c2+')');
+  el.style.setProperty('--ink', ink); el.style.setProperty('--sub', sub); el.style.setProperty('--txt', light ? '#2a302d' : '#f1f4f9');
+  el.style.setProperty('--ln', light ? '#00000020' : '#ffffff26'); el.style.setProperty('--sheen', light ? '#ffffff66' : '#ffffff14');
+  el.style.setProperty('--mb', light ? ink : '#ffffff'); el.style.setProperty('--mi', light ? '#ffffff' : c2); el.style.setProperty('--glow', c2 + 'cc');
+}
 
 const DEFAULT_TPL = [
   {id:'t1', name:'Nice to meet you', text:'Hi {first}, it was great meeting you{at_event}. Here is my digital card so you have my details:\n{mycard}\n\nBest regards,\n{myname}'},
@@ -31,7 +48,9 @@ const DEFAULT_TPL = [
   {id:'t3', name:'Send details', text:'Hi {first}, as promised, here are more details on what we discussed{at_event}. Happy to answer any questions.\n\nBest regards,\n{myname}\n{mycard}'},
   {id:'t4', name:'عربي', text:'مرحباً {first}، سعدت بلقائك{at_event_ar}. هذه بطاقتي الرقمية:\n{mycard}\n\nمع أطيب التحيات،\n{myname}'},
 ];
-let S = {cards:[], active:0, contacts:[], pending:null, viewing:null, filter:'', event:{name:'', on:false}, templates:DEFAULT_TPL, vlang:'en'};
+let S = {cards:[], active:0, contacts:[], pending:null, viewing:null, filter:'', event:{name:'', on:false}, templates:DEFAULT_TPL, vlang:'en', rf:'', sf:'', hook:{url:'', auto:false}, pendingVoice:null, pendingRate:''};
+const STAGES = ['New','Contacted','Meeting','Proposal','Won','Lost'];
+const RATE = {hot:['Hot','#d9480f'], warm:['Warm','#f59f00'], cold:['Cold','#4c6ef5']};
 const card = () => S.cards[S.active];
 
 // ---------- storage ----------
@@ -45,12 +64,13 @@ function load(){
       S.contacts = d.contacts || [];
       if(d.event) S.event = d.event;
       if(Array.isArray(d.templates) && d.templates.length) S.templates = d.templates;
+      if(d.hook) S.hook = d.hook;
     }
   }catch(e){}
   if(!S.cards.length) S.cards = [{id:uid(), label:'Work'}];
   if(S.active >= S.cards.length) S.active = 0;
 }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify({cards:S.cards, active:S.active, contacts:S.contacts, event:S.event, templates:S.templates})); }catch(e){} }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify({cards:S.cards, active:S.active, contacts:S.contacts, event:S.event, templates:S.templates, hook:S.hook})); }catch(e){} }
 
 // ---------- card link ----------
 const b64e = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -136,11 +156,12 @@ function cardHtml(p, lang){
   const ar = lang === 'ar' && hasAr(p);
   const name = ar ? (p.na || p.name) : p.name, title = ar ? (p.ta || p.title) : p.title, org = ar ? (p.oa || p.org) : p.org;
   const rows = [['tel',p.tel],['email',p.email],['url',p.url]].filter(r => r[1]).map(([k,v]) => '<li>'+linkify(v,k)+'</li>').join('');
-  return '<div class="hd"><span class="mono">'+esc(initials(p.name))+'</span>'+(org ? '<span class="chip">'+esc(org)+'</span>' : '')+'</div>' +
+  const badge = p.logo && /^data:image\//.test(p.logo) ? '<img class="mono" alt="" src="'+esc(p.logo)+'">' : '<span class="mono">'+esc(initials(p.name))+'</span>';
+  return '<div class="hd">'+badge+(org ? '<span class="chip">'+esc(org)+'</span>' : '')+'</div>' +
     '<div><h2>'+esc(name || (ar ? 'الاسم' : 'Your name'))+'</h2>' + (!ar && p.na ? '<div class="ar">'+esc(p.na)+'</div>' : '') +
     '<div class="role">'+esc(title || (org ? '' : 'Job title · Company'))+'</div><ul>'+rows+'</ul></div>';
 }
-function paint(el, p, lang){ el.dataset.t = theme(p); el.dir = lang === 'ar' && hasAr(p) ? 'rtl' : 'ltr'; el.innerHTML = cardHtml(p, lang); }
+function paint(el, p, lang){ el.dataset.t = theme(p); applyTheme(el, p); el.dir = lang === 'ar' && hasAr(p) ? 'rtl' : 'ltr'; el.innerHTML = cardHtml(p, lang); }
 const ICON = {
   tel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
   email:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
@@ -169,18 +190,24 @@ function renderCards(){
 function fillForm(){ for(const f of FORM) $('p-'+f).value = card()[f] || ''; }
 function renderThemes(){
   const cur = theme(card());
-  $('themes').innerHTML = THEMES.map(([id,label]) => '<button type="button" class="sw" data-theme="'+id+'" aria-pressed="'+(id===cur)+'"><span class="card" data-t="'+id+'"></span>'+label+'</button>').join('');
+  $('themes').innerHTML = THEMES.map(([id,label]) => '<button type="button" class="sw" data-theme="'+id+'" aria-pressed="'+(id===cur)+'"><span class="card" data-t="'+id+'"></span>'+label+'</button>').join('') +
+    '<button type="button" class="sw" data-theme="custom" aria-pressed="'+(cur==='custom')+'"><span class="card" data-t="custom" id="swc"></span>Your colours</button>';
+  const p = card(), cp = {t:'custom', c1: HEX.test(p.c1||'') ? p.c1 : '#13397a', c2: HEX.test(p.c2||'') ? p.c2 : '#050f24'};
+  applyTheme($('swc'), cp); $('swc').style.background = 'var(--bgc)';
+  $('brandp').hidden = cur !== 'custom'; $('b-c1').value = cp.c1; $('b-c2').value = cp.c2;
+  $('logoprev').style.backgroundImage = p.logo ? 'url("'+p.logo+'")' : ''; $('logodel').hidden = !p.logo;
 }
 function renderCard(){
   const p = card(), t = theme(p);
-  $('back').dataset.t = t;
+  $('back').dataset.t = t; applyTheme($('back'), p);
   paint($('preview'), p);
   if(hasProfile()) $('qrbox').innerHTML = qrSvg(cardLink(p));
   else { $('flip').classList.remove('on'); $('fliplabel').textContent = 'Show my QR'; }
 }
 function renderMine(){ renderCards(); fillForm(); renderThemes(); renderCard(); }
 
-function contactMatches(c, q){ return (!q || [c.name,c.org,c.title,c.event,c.note,c.email].join(' ').toLowerCase().includes(q)) && (!S.filter || c.event === S.filter); }
+const stageOf = c => STAGES.includes(c.stage) ? c.stage : 'New';
+function contactMatches(c, q){ return (!q || [c.name,c.org,c.title,c.event,c.note,c.email].join(' ').toLowerCase().includes(q)) && (!S.filter || c.event === S.filter) && (!S.rf || c.rating === S.rf) && (!S.sf || stageOf(c) === S.sf); }
 const fmtDate = ts => new Date(ts).toLocaleDateString(undefined, {day:'numeric', month:'short'});
 function renderList(){
   const q = $('q').value.trim().toLowerCase();
@@ -194,11 +221,14 @@ function renderList(){
   $('list').innerHTML = rows.length ? rows.map(c =>
     '<div class="item"><div class="who"><span class="mono">'+esc(initials(c.name))+'</span><div><h3>'+esc(c.name || c.email || c.tel)+'</h3><div class="r">'+esc([c.title,c.org].filter(Boolean).join(' · '))+'</div></div></div>' +
     (c.event ? '<span class="tag">'+esc(c.event)+'</span>' : '') +
+    '<div class="lead"><div class="rate" data-id="'+esc(c.id)+'">'+Object.entries(RATE).map(([k,[l]]) => '<button type="button" data-r="'+k+'" aria-pressed="'+(c.rating===k)+'">'+l+'</button>').join('')+'</div>' +
+    '<select data-stage="'+esc(c.id)+'" aria-label="Stage">'+STAGES.map(st => '<option'+(stageOf(c)===st ? ' selected' : '')+'>'+st+'</option>').join('')+'</select>' +
+    (c.voice ? '<button type="button" class="sec play" data-a="play" data-id="'+esc(c.id)+'">▶ Voice note</button>' : '') + '</div>' +
     '<div class="c">'+[['tel',c.tel],['email',c.email]].filter(r => r[1]).map(([k,v]) => linkify(v,k)).join('<br>')+'</div>' +
     (c.note ? '<div class="n">'+esc(c.note)+'</div>' : '') +
     (c.followedAt ? '<div class="done">✓ Followed up '+esc(fmtDate(c.followedAt))+'</div>' : c.remindAt ? '<div class="rem">Follow up '+esc(fmtDate(c.remindAt))+'</div>' : '') +
     '<div class="r">Saved '+esc(fmtDate(c.at))+'</div>' +
-    '<div class="acts"><button class="sec" data-a="vcf" data-id="'+esc(c.id)+'">Save to phone</button><button class="sec" data-a="rem" data-id="'+esc(c.id)+'">Remind me</button><button class="sec" data-a="edit" data-id="'+esc(c.id)+'">Edit</button>'+'<button class="pri" data-a="fu" data-id="'+esc(c.id)+'">Follow up</button></div></div>'
+    '<div class="acts"><button class="pri" data-a="fu" data-id="'+esc(c.id)+'">Follow up</button><button class="sec" data-a="meet" data-id="'+esc(c.id)+'">Meeting</button><button class="sec" data-a="rem" data-id="'+esc(c.id)+'">Remind me</button><button class="sec" data-a="edit" data-id="'+esc(c.id)+'">More</button></div></div>'
   ).join('') : '<div class="empty">'+(S.contacts.length ? 'No contacts match.' : 'No contacts yet. Tap the Scan button to add someone.')+'</div>';
 }
 
@@ -228,7 +258,7 @@ function route(){
     const me = S.cards.find(hasProfile);   // pre-fill from the visitor's own card, if they have one
     if(me){ $('b-name').value ||= me.name || ''; $('b-org').value ||= me.org || ''; $('b-tel').value ||= me.tel || ''; $('b-email').value ||= me.email || ''; }
     msg('viewmsg',''); msg('bfmsg',''); show('view');
-  } else show('card');
+  } else { show('card'); showLock(); }
 }
 
 // ---------- scanning (QR) ----------
@@ -385,6 +415,8 @@ async function drawBackground(p){
   const r = x.createRadialGradient(W*0.85, H*0.1, 0, W*0.85, H*0.1, W*0.6); r.addColorStop(0, '#ffffff22'); r.addColorStop(1, '#ffffff00'); x.fillStyle = r; x.fillRect(0, 0, W, H);
   try{ await document.fonts.load('400 64px "Libre Baskerville"'); await document.fonts.load('500 34px Barlow'); }catch(e){}
   const font = (w, s) => w + ' ' + s + 'px ' + (w >= 700 ? '"Libre Baskerville", Georgia, serif' : 'Barlow, Arial, sans-serif');
+  if(p.logo){ try{ const lg = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = p.logo; }); const h = 90, w = Math.min(260, lg.width * h / lg.height);
+    x.fillStyle = '#ffffff'; roundRect(x, W - w - 130, 70, w + 40, h + 40, 18); x.fill(); x.drawImage(lg, W - w - 110, 90, w, h); }catch(e){} }
   x.fillStyle = ink; x.font = font(800, 64); x.fillText(p.name || '', 90, 150);
   x.fillStyle = sub; x.font = font(500, 34); x.fillText([p.title, p.org].filter(Boolean).join('  ·  '), 92, 205);
   // QR panel bottom-right
@@ -483,7 +515,10 @@ function renderStats(events){
   const now = Date.now(), t0 = dayStart(), w0 = dayStart(new Date(now - 6*864e5)), eod = t0 + 864e5;
   const due = S.contacts.filter(c => c.remindAt && c.remindAt < eod && !(c.followedAt && c.followedAt >= (c.remindSet || 0))).length;
   const tile = (n, l, cls) => '<div class="stat'+(cls ? ' '+cls : '')+'"><b>'+n+'</b><span>'+l+'</span></div>';
-  $('stats').innerHTML = S.contacts.length ? tile(S.contacts.length,'Contacts') + tile(S.contacts.filter(c => c.at >= t0).length,'Met today') + tile(S.contacts.filter(c => c.at >= w0).length,'This week') + tile(due,'Follow-ups due', due ? 'due' : '') : '';
+  $('stats').innerHTML = S.contacts.length ? tile(S.contacts.length,'Contacts') + tile(S.contacts.filter(c => c.at >= t0).length,'Met today') + tile(S.contacts.filter(c => c.rating === 'hot').length,'Hot leads') + tile(due,'Follow-ups due', due ? 'due' : '') : '';
+  const pc = STAGES.map(st => [st, S.contacts.filter(c => stageOf(c) === st).length]), pm = Math.max(1, ...pc.map(x => x[1]));
+  $('pipe').hidden = !S.contacts.length;
+  $('pipe').innerHTML = '<h4>Pipeline</h4>' + pc.map(([st,n]) => '<button type="button" data-st="'+st+'"><span>'+st+'</span><span><i style="width:'+Math.max(n ? 6 : 0, n/pm*100).toFixed(0)+'%;'+(st==='Won' ? 'background:#2fb36d' : st==='Lost' ? 'background:#adb5bd' : '')+'"></i></span><em>'+n+'</em></button>').join('');
   const counts = events.map(e => [e, S.contacts.filter(c => c.event === e).length]).sort((a,b) => b[1] - a[1]).slice(0,6);
   const max = Math.max(1, ...counts.map(c => c[1]));
   $('byev').hidden = counts.length < 1;
@@ -542,6 +577,7 @@ function drawBooth(){
   b.style.setProperty('--bb', 'linear-gradient(160deg,'+c1+','+c2+')'); b.style.background = 'linear-gradient(160deg,'+c1+','+c2+')';
   b.style.setProperty('--bs', sub); b.style.color = themeOf(p)[4];
   b.innerHTML = '<button type="button" class="x" id="bx" aria-label="Close booth mode">×</button><div class="in">' +
+    (p.logo ? '<img alt="" src="'+esc(p.logo)+'" style="max-height:64px;max-width:200px;background:#fff;border-radius:12px;padding:8px">' : '') +
     '<div class="cta">Scan to save my contact</div><div class="q">'+qrSvg(cardLink(p))+'</div>' +
     '<h2>'+esc(p.name)+'</h2>' + (p.na ? '<div class="t" style="font-family:\'IBM Plex Sans Arabic\',sans-serif" dir="rtl">'+esc(p.na)+'</div>' : '') +
     '<div class="t">'+esc([p.title, p.org].filter(Boolean).join(' · '))+'</div>' +
@@ -570,9 +606,11 @@ function openBackup(){
   openDlg('<h3>Backup &amp; restore</h3><p class="hint">Everything lives on this phone. Save a backup file to iCloud Drive, Google Drive or email it to yourself, then restore it on a new phone.</p>' +
     '<div class="stats" style="margin-top:14px;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="stat"><b>'+S.cards.length+'</b><span>Cards</span></div><div class="stat"><b>'+S.contacts.length+'</b><span>Contacts</span></div><div class="stat"><b>'+S.templates.length+'</b><span>Templates</span></div></div>' +
     '<div class="acts"><button class="pri" id="bk-save">Download backup</button><button class="sec" id="bk-load">Restore from file</button></div><div class="msg" id="bkmsg"></div>');
-  $('bk-save').onclick = () => {
+  $('bk-save').onclick = async () => {
     const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-    download('TapCard_backup_' + stamp + '.json', JSON.stringify({app:'TapCard', version:1, exported:d.toISOString(), cards:S.cards, active:S.active, contacts:S.contacts, templates:S.templates, event:S.event}, null, 1), 'application/json');
+    const voice = {};
+    for(const c of S.contacts.filter(c => c.voice)){ try{ const b = await vGet(c.id); if(b) voice[c.id] = await blobToData(b); }catch(e){} }
+    download('TapCard_backup_' + stamp + '.json', JSON.stringify({app:'TapCard', version:2, exported:d.toISOString(), cards:S.cards, active:S.active, contacts:S.contacts, templates:S.templates, event:S.event, hook:S.hook, voice}, null, 1), 'application/json');
     msg('bkmsg','Backup downloaded. Keep it somewhere safe.');
   };
   $('bk-load').onclick = () => $('restore').click();
@@ -588,11 +626,198 @@ $('restore').addEventListener('change', async e => {
     const newCards = d.cards.filter(c => c && c.id && !cids.has(c.id));
     if(blank && newCards.length){ S.cards = newCards; S.active = Math.min(d.active || 0, newCards.length - 1); } else S.cards.push(...newCards);
     S.contacts = [...newContacts, ...S.contacts].sort((a,b) => (b.at || 0) - (a.at || 0));
+    if(d.voice) for(const c of newContacts) if(d.voice[c.id]){ try{ await vSet(c.id, await dataToBlob(d.voice[c.id])); }catch(e){ c.voice = false; } }
+    if(d.hook && !S.hook.url) S.hook = d.hook;
     if(Array.isArray(d.templates)){ const tids = new Set(S.templates.map(t => t.id)); S.templates.push(...d.templates.filter(t => t && t.id && !tids.has(t.id))); }
     save(); renderMine(); renderList();
     msg('bkmsg', 'Restored ' + newCards.length + ' card' + (newCards.length === 1 ? '' : 's') + ' and ' + newContacts.length + ' contact' + (newContacts.length === 1 ? '' : 's') + '. Nothing was overwritten.');
   }catch(err){ msg('bkmsg','That file isn\'t a TapCard backup.', true); }
 });
+
+
+// ---------- voice notes (stored on the phone in IndexedDB) ----------
+const idb = () => new Promise((ok, no) => { const r = indexedDB.open('tapcard', 1); r.onupgradeneeded = () => r.result.createObjectStore('voice'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+async function vOp(mode, fn){ const db = await idb(); return new Promise((ok, no) => { const tx = db.transaction('voice', mode), st = tx.objectStore('voice'), r = fn(st); tx.oncomplete = () => ok(r && r.result); tx.onerror = () => no(tx.error); }); }
+const vSet = (id, blob) => vOp('readwrite', st => st.put(blob, id));
+const vGet = id => vOp('readonly', st => st.get(id));
+const vDel = id => vOp('readwrite', st => st.delete(id));
+let rec = null;
+async function toggleRecord(btn, onDone){
+  if(rec){ rec.stop(); return; }
+  if(!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia){ btn.textContent = 'Voice notes aren\'t supported here'; return; }
+  try{
+    const st = await navigator.mediaDevices.getUserMedia({audio:true}), chunks = [];
+    rec = new MediaRecorder(st);
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.onstop = () => { st.getTracks().forEach(t => t.stop()); rec = null; btn.classList.remove('on'); btn.textContent = 'Re-record'; clearTimeout(btn._t); onDone(new Blob(chunks, {type: chunks[0]?.type || 'audio/webm'})); };
+    rec.start(); btn.classList.add('on'); btn.textContent = 'Stop recording'; navigator.vibrate?.(15);
+    btn._t = setTimeout(() => rec && rec.stop(), 60000);   // max 1 minute
+  }catch(e){ btn.textContent = 'Microphone permission denied'; }
+}
+function voicePreview(box, blob){
+  box.querySelector('audio')?.remove();
+  if(!blob) return;
+  const a = document.createElement('audio'); a.controls = true; a.src = URL.createObjectURL(blob); box.appendChild(a);
+}
+async function playVoice(c){ try{ const b = await vGet(c.id); if(!b) return; const a = new Audio(URL.createObjectURL(b)); a.play(); }catch(e){} }
+const blobToData = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+const dataToBlob = async d => (await fetch(d)).blob();
+
+// ---------- meeting invites ----------
+const pad2 = n => String(n).padStart(2,'0');
+const localInput = d => d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'T'+pad2(d.getHours())+':'+pad2(d.getMinutes());
+function openMeeting(c){
+  const slots = (() => { const out = [], d = new Date(); d.setDate(d.getDate()+1); while(out.length < 3){ const w = d.getDay(); if(w >= 1 && w <= 5){ const x = new Date(d); x.setHours(out.length === 1 ? 14 : 10, 0, 0, 0); out.push(x); } d.setDate(d.getDate()+1); } return out; })();
+  const me = S.cards.find(hasProfile) || {};
+  openDlg('<h3>Meeting with '+esc(c.name || 'contact')+'</h3><p class="hint">Offer up to three times. They reply with the one that suits them.</p>' +
+    '<div class="times">'+slots.map((d,i) => '<label>Option '+(i+1)+'<input type="datetime-local" id="m-t'+i+'" value="'+localInput(d)+'"></label>').join('')+'</div>' +
+    '<div class="two" style="margin-top:12px"><label>Length<select id="m-len"><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 hour</option></select></label><label>Where<input id="m-where" placeholder="Office, café or Teams link" value="'+esc(me.adr || '')+'"></label></div>' +
+    '<div class="acts">'+(digits(c.wa || c.tel) ? '<button class="pri" id="m-wa">Send options on WhatsApp</button>' : '')+(c.email ? '<button class="sec" id="m-mail">Send by email</button>' : '')+'<button class="sec" id="m-ics">Add option 1 to my calendar</button></div><div class="msg" id="mmsg"></div>');
+  const opts = () => [0,1,2].map(i => $('m-t'+i).value).filter(Boolean).map(v => new Date(v));
+  const fmt = d => d.toLocaleString(undefined, {weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit'});
+  const text = () => { const first = (c.name || '').split(' ')[0], o = opts(), w = $('m-where').value.trim();
+    return 'Hi ' + first + ', great to connect' + (c.event ? ' at ' + c.event : '') + '. Would any of these times work for a ' + $('m-len').value + '-minute meeting?\n\n' + o.map((d,i) => (i+1) + ') ' + fmt(d)).join('\n') + (w ? '\n\nWhere: ' + w : '') + '\n\nJust reply with the number that suits you.\n\n' + (me.name || '') + (hasProfile(me) ? '\n' + cardLink(me) : ''); };
+  const advance = () => { if(['New','Contacted'].includes(stageOf(c))){ c.stage = 'Meeting'; } c.followedAt = Date.now(); save(); renderList(); };
+  if($('m-wa')) $('m-wa').onclick = () => { advance(); location.href = 'https://wa.me/' + digits(c.wa || c.tel) + '?text=' + encodeURIComponent(text()); };
+  if($('m-mail')) $('m-mail').onclick = () => { advance(); location.href = 'mailto:' + c.email + '?subject=' + encodeURIComponent('Meeting times' + (c.event ? ' — ' + c.event : '')) + '&body=' + encodeURIComponent(text()); };
+  $('m-ics').onclick = () => {
+    const d = opts()[0]; if(!d){ msg('mmsg','Pick a time first.', true); return; }
+    const end = new Date(d.getTime() + Number($('m-len').value) * 60000), st = x => icsDate(x) + 'T' + pad2(x.getHours()) + pad2(x.getMinutes()) + '00';
+    const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//TapCard//EN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+uid()+'@tapcard','DTSTAMP:'+st(new Date()),'DTSTART:'+st(d),'DTEND:'+st(end),
+      'SUMMARY:'+icsEsc('Meeting: ' + (me.name ? me.name + ' / ' : '') + (c.name || 'contact')),'LOCATION:'+icsEsc($('m-where').value.trim()),
+      'DESCRIPTION:'+icsEsc([c.title && c.org ? c.title + ', ' + c.org : c.org, c.tel, c.email, c.note].filter(Boolean).join('\n')),
+      ...(c.email ? ['ATTENDEE;CN='+icsEsc(c.name || c.email)+';RSVP=TRUE:mailto:'+c.email] : []),
+      'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Meeting','TRIGGER:-PT15M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+    download('Meeting_' + safeName(c.name) + '.ics', ics, 'text/calendar'); advance(); msg('mmsg','Added. Open the file to put it in your calendar.');
+  };
+}
+
+// ---------- CRM exports + webhook ----------
+const split = n => { const p = (n || '').trim().split(/\s+/); return p.length > 1 ? [p.slice(0,-1).join(' '), p[p.length-1]] : [p[0] || '', '']; };
+const leadNote = c => [c.event && 'Met at ' + c.event, c.rating && 'Rating: ' + RATE[c.rating][0], c.note, c.li && 'LinkedIn: ' + c.li].filter(Boolean).join(' | ');
+const CRMS = {
+  hubspot: {label:'HubSpot', col:'#ff7a59', sub:'Contacts → Import → File from computer',
+    head:['First Name','Last Name','Email','Phone Number','Company Name','Job Title','Website URL','Lead Status','Lifecycle Stage','Message'],
+    row:c => { const [f,l] = split(c.name), st = stageOf(c); return [f,l,c.email,c.tel,c.org,c.title,c.url,{New:'New',Contacted:'Attempted to contact',Meeting:'Connected',Proposal:'Open deal',Won:'Open deal',Lost:'Unqualified'}[st],{Won:'Customer',Proposal:'Opportunity'}[st] || 'Lead',leadNote(c)]; }},
+  salesforce: {label:'Salesforce', col:'#00a1e0', sub:'Setup → Data Import Wizard → Leads',
+    head:['First Name','Last Name','Company','Title','Email','Phone','Website','Lead Source','Lead Status','Rating','Description'],
+    row:c => { const [f,l] = split(c.name); return [f,l || f,c.org || '[not provided]',c.title,c.email,c.tel,c.url,'Trade Show',{New:'Open - Not Contacted',Contacted:'Working - Contacted',Meeting:'Working - Contacted',Proposal:'Working - Contacted',Won:'Closed - Converted',Lost:'Closed - Not Converted'}[stageOf(c)],c.rating ? RATE[c.rating][0] : '',leadNote(c)]; }},
+  zoho: {label:'Zoho CRM', col:'#e42527', sub:'Leads → Import Leads → From file',
+    head:['First Name','Last Name','Company','Designation','Email','Phone','Website','Lead Source','Lead Status','Description'],
+    row:c => { const [f,l] = split(c.name); return [f,l || f,c.org,c.title,c.email,c.tel,c.url,'Trade Show',{New:'Not Contacted',Contacted:'Contacted',Meeting:'Pre-Qualified',Proposal:'Pre-Qualified',Won:'Pre-Qualified',Lost:'Lost Lead'}[stageOf(c)],leadNote(c)]; }},
+  dynamics: {label:'Dynamics 365', col:'#002050', sub:'Leads → Import from Excel/CSV',
+    head:['Topic','First Name','Last Name','Company Name','Job Title','Email','Business Phone','Website','Lead Source','Rating','Description'],
+    row:c => { const [f,l] = split(c.name); return [(c.event ? c.event + ' — ' : '') + (c.org || c.name || 'Lead'),f,l || f,c.org,c.title,c.email,c.tel,c.url,'Trade Show',c.rating ? RATE[c.rating][0] : '',leadNote(c)]; }},
+  pipedrive: {label:'Pipedrive', col:'#1a1a1a', sub:'Leads Inbox → Import data → Spreadsheet',
+    head:['Lead - Title','Person - Name','Person - Email','Person - Phone','Organization - Name','Lead - Labels','Note - Content'],
+    row:c => [(c.org || c.name) + (c.event ? ' — ' + c.event : ''),c.name,c.email,c.tel,c.org,c.rating ? RATE[c.rating][0] : '',leadNote(c)]},
+  sheet: {label:'Excel / Google Sheets', col:'#188038', sub:'All fields, including stage and rating',
+    head:['Name','Job title','Company','Phone','Email','Website','LinkedIn','Where met','Rating','Stage','Note','Saved','Follow up','Followed up'],
+    row:c => [c.name,c.title,c.org,c.tel,c.email,c.url,c.li,c.event,c.rating ? RATE[c.rating][0] : '',stageOf(c),c.note,new Date(c.at).toLocaleString(),c.remindAt ? new Date(c.remindAt).toLocaleDateString() : '',c.followedAt ? new Date(c.followedAt).toLocaleDateString() : '']},
+};
+const visible = () => { const q = $('q').value.trim().toLowerCase(); return S.contacts.filter(c => contactMatches(c, q)); };
+function exportFor(key){
+  const rows = visible(); if(!rows.length) return false;
+  const k = CRMS[key];
+  download('TapCard_' + k.label.replace(/[^A-Za-z0-9]+/g,'_') + '.csv', '\ufeff' + [k.head, ...rows.map(k.row)].map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv');
+  return true;
+}
+const hookPayload = c => { const [f,l] = split(c.name); return {source:'TapCard', first_name:f, last_name:l, name:c.name || '', title:c.title || '', company:c.org || '', email:c.email || '', phone:c.tel || '', website:c.url || '', linkedin:c.li || '', event:c.event || '', rating:c.rating || '', stage:stageOf(c), note:c.note || '', met_at:new Date(c.at).toISOString()}; };
+async function sendHook(list){
+  if(!/^https:\/\//i.test(S.hook.url || '')) return 0;
+  let n = 0;
+  for(const c of list){ try{ await fetch(S.hook.url, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify(hookPayload(c))}); c.syncedAt = Date.now(); n++; }catch(e){} }
+  save(); return n;
+}
+const autoHook = c => { if(S.hook.auto && S.hook.url) sendHook([c]); };
+function openCrm(){
+  const n = visible().length, filtered = n !== S.contacts.length;
+  openDlg('<h3>Export &amp; CRM</h3><p class="hint">Download a file that your CRM imports directly, with stages and ratings already mapped. ' + (filtered ? '<b>' + n + ' contacts</b> match your current filters.' : 'Exports all <b>' + n + '</b> contacts.') + '</p>' +
+    '<div class="crm">' + Object.entries(CRMS).map(([k,v]) => '<button type="button" data-crm="'+k+'"><span class="ic" style="background:'+v.col+'">'+esc(v.label.slice(0,2).toUpperCase())+'</span><span>'+esc(v.label)+'<small>'+esc(v.sub)+'</small></span></button>').join('') +
+    '<button type="button" data-crm="vcf"><span class="ic" style="background:#495057">VCF</span><span>Phone contacts<small>One .vcf file with everyone</small></span></button></div>' +
+    '<div class="hook"><h4>Send leads automatically</h4><p class="hint" style="margin:0">Paste a webhook URL from Zapier, Make, Power Automate or your CRM\'s workflow tool. TapCard sends each new lead straight to it.</p>' +
+    '<label>Webhook URL<input id="h-url" type="url" placeholder="https://hooks.zapier.com/…" value="'+esc(S.hook.url || '')+'"></label>' +
+    '<label class="sw2"><input type="checkbox" id="h-auto"'+(S.hook.auto ? ' checked' : '')+'> Send every new lead automatically</label>' +
+    '<div class="acts" style="margin-top:0"><button class="pri" id="h-save">Save</button><button class="sec" id="h-test">Send test lead</button><button class="sec" id="h-all">Send '+n+' now</button></div></div><div class="msg" id="crmmsg"></div>');
+  $('dlgbody').querySelectorAll('[data-crm]').forEach(b => b.onclick = () => {
+    if(!n){ msg('crmmsg','No contacts to export yet.', true); return; }
+    if(b.dataset.crm === 'vcf') download('TapCard_contacts.vcf', visible().map(vcard).join('\r\n'), 'text/vcard'); else exportFor(b.dataset.crm);
+    msg('crmmsg', (CRMS[b.dataset.crm] ? CRMS[b.dataset.crm].label : 'Contacts') + ' file downloaded.' + (CRMS[b.dataset.crm] && b.dataset.crm !== 'sheet' ? ' Import it under ' + CRMS[b.dataset.crm].sub + '.' : ''));
+  });
+  const keep = () => { const u = $('h-url').value.trim(); if(u && !/^https:\/\//i.test(u)){ msg('crmmsg','The webhook URL must start with https://', true); return false; } S.hook = {url:u, auto:$('h-auto').checked && !!u}; save(); return true; };
+  $('h-save').onclick = () => { if(keep()) msg('crmmsg', S.hook.url ? 'Saved.' + (S.hook.auto ? ' New leads will be sent automatically.' : '') : 'Webhook removed.'); };
+  $('h-test').onclick = async () => { if(!keep() || !S.hook.url){ msg('crmmsg','Add a webhook URL first.', true); return; } await sendHook([{name:'Test Lead', title:'Sample', org:'TapCard test', email:'test@example.com', tel:'+971500000000', event:S.event.name || 'Test event', rating:'warm', note:'Test from TapCard', at:Date.now()}]); msg('crmmsg','Test lead sent. Check that it arrived in your CRM or Zap.'); };
+  $('h-all').onclick = async () => { if(!keep() || !S.hook.url){ msg('crmmsg','Add a webhook URL first.', true); return; } const k = await sendHook(visible()); msg('crmmsg', k + ' lead' + (k === 1 ? '' : 's') + ' sent.'); };
+}
+
+// ---------- app lock (PIN + Face ID / fingerprint) ----------
+const LOCKKEY = 'tapcard-lock';
+const getLock = () => { try{ return JSON.parse(localStorage.getItem(LOCKKEY) || 'null'); }catch(e){ return null; } };
+const setLock = v => { try{ v ? localStorage.setItem(LOCKKEY, JSON.stringify(v)) : localStorage.removeItem(LOCKKEY); }catch(e){} };
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
+const sha = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64 = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+const bioAvailable = async () => { try{ return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }catch(e){ return false; } };
+async function bioRegister(){
+  const cred = await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)), rp:{name:'TapCard', id:location.hostname},
+    user:{id:crypto.getRandomValues(new Uint8Array(16)), name:'tapcard-user', displayName:'TapCard'}, pubKeyCredParams:[{type:'public-key', alg:-7},{type:'public-key', alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:'platform', userVerification:'required', residentKey:'discouraged'}, timeout:60000}});
+  return b64u(cred.rawId);
+}
+async function bioCheck(id){
+  await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)), allowCredentials:[{type:'public-key', id:ub64(id)}], userVerification:'required', timeout:60000}});
+  return true;
+}
+let unlocked = false, hiddenAt = 0, fails = 0, waitUntil = 0;
+function showLock(){
+  const L = getLock(); if(!L || unlocked) return;
+  let pin = '';
+  const el = $('lock'); el.hidden = false; $('nav').hidden = true;
+  el.innerHTML = '<div class="in"><span class="logo" style="width:54px;height:54px;border-radius:16px"><i></i></span><h2>TapCard is locked</h2><div class="dots" id="ldots">'+'<i></i>'.repeat(L.len)+'</div><div class="err" id="lerr"></div>' +
+    '<div class="pad">'+[1,2,3,4,5,6,7,8,9].map(n => '<button type="button" data-k="'+n+'">'+n+'</button>').join('')+'<span></span><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Delete">⌫</button></div>' +
+    (L.bio ? '<button type="button" class="bio" id="lbio">Use Face ID / fingerprint</button>' : '') + '</div>';
+  const dots = () => $('ldots').querySelectorAll('i').forEach((d,i) => d.classList.toggle('f', i < pin.length));
+  const ok = () => { unlocked = true; fails = 0; el.hidden = true; $('nav').hidden = !$('v-view').hidden; navigator.vibrate?.(20); };
+  el.querySelector('.pad').onclick = async e => {
+    const b = e.target.closest('[data-k]'); if(!b) return;
+    if(Date.now() < waitUntil){ $('lerr').textContent = 'Too many tries. Wait ' + Math.ceil((waitUntil - Date.now())/1000) + 's.'; return; }
+    if(b.dataset.k === 'del'){ pin = pin.slice(0,-1); dots(); return; }
+    if(pin.length >= L.len) return;
+    pin += b.dataset.k; dots();
+    if(pin.length === L.len){
+      if(await sha(L.salt + pin) === L.hash) ok();
+      else { fails++; pin = ''; const d = $('ldots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); dots(); navigator.vibrate?.([40,40,40]);
+        if(fails >= 5){ waitUntil = Date.now() + 30000; fails = 0; $('lerr').textContent = 'Too many tries. Wait 30s.'; } else $('lerr').textContent = 'Wrong PIN'; }
+    }
+  };
+  if(L.bio){ const go = async () => { try{ if(await bioCheck(L.bio)) ok(); }catch(e){ $('lerr').textContent = 'Use your PIN'; } }; $('lbio').onclick = go; go(); }
+}
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'hidden') hiddenAt = Date.now();
+  else if(getLock() && hiddenAt && Date.now() - hiddenAt > 60000 && $('v-view').hidden){ unlocked = false; showLock(); }
+});
+async function openAppLock(){
+  const L = getLock(), canBio = await bioAvailable();
+  if(!L){
+    openDlg('<h3>App lock</h3><p class="hint">Ask for a PIN, or Face ID / fingerprint, whenever TapCard opens. People you share your card with are never asked. This keeps others out of the app on your phone; it doesn\'t encrypt your data.</p>' +
+      '<form id="lf" style="margin-top:14px"><div class="two"><label>New PIN (4–6 digits)<input id="l1" type="password" inputmode="numeric" pattern="[0-9]{4,6}" autocomplete="new-password" required></label><label>Repeat PIN<input id="l2" type="password" inputmode="numeric" pattern="[0-9]{4,6}" autocomplete="new-password" required></label></div>' +
+      (canBio ? '<label class="sw2"><input type="checkbox" id="lbioc" checked> Also unlock with Face ID / fingerprint</label>' : '') +
+      '<div class="acts"><button class="pri" type="submit">Turn on app lock</button></div></form><div class="msg" id="lmsg"></div>');
+    $('lf').onsubmit = async e => {
+      e.preventDefault(); const a = $('l1').value, b = $('l2').value;
+      if(!/^\d{4,6}$/.test(a)){ msg('lmsg','Use 4 to 6 digits.', true); return; }
+      if(a !== b){ msg('lmsg','The PINs don\'t match.', true); return; }
+      const salt = hex(crypto.getRandomValues(new Uint8Array(16))), v = {salt, hash: await sha(salt + a), len:a.length, bio:''};
+      if(canBio && $('lbioc')?.checked){ try{ v.bio = await bioRegister(); }catch(err){ msg('lmsg','Face ID / fingerprint wasn\'t set up. PIN lock is on.', true); } }
+      setLock(v); unlocked = true; if(!$('lmsg').classList.contains('bad')) dlg.close();
+    };
+  } else {
+    openDlg('<h3>App lock is on</h3><p class="hint">'+(L.bio ? 'PIN and Face ID / fingerprint.' : 'PIN only.')+'</p><form id="lf2" style="margin-top:14px"><label>Current PIN<input id="l0" type="password" inputmode="numeric" autocomplete="current-password" required></label><div class="acts"><button class="sec" type="submit" data-do="off">Turn off app lock</button><button class="sec" type="submit" data-do="change">Change PIN</button></div></form><div class="msg" id="lmsg"></div>');
+    let act = 'off'; $('lf2').querySelectorAll('[data-do]').forEach(b => b.onclick = () => act = b.dataset.do);
+    $('lf2').onsubmit = async e => { e.preventDefault(); if(await sha(L.salt + $('l0').value) !== L.hash){ msg('lmsg','Wrong PIN.', true); return; } setLock(null); if(act === 'change') openAppLock(); else { dlg.close(); } };
+  }
+}
 
 // ---------- exports ----------
 const csvCell = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
@@ -616,7 +841,7 @@ $('delcard').addEventListener('click', () => {
   if(Date.now() - delArm > 3000){ delArm = Date.now(); $('delcard').textContent = 'Tap again to delete "'+(card().label || 'this card')+'"'; setTimeout(() => $('delcard').textContent = 'Delete this card', 3000); return; }
   S.cards.splice(S.active, 1); S.active = 0; save(); renderMine(); $('delcard').textContent = 'Delete this card';
 });
-$('themes').addEventListener('click', e => { const b = e.target.closest('.sw'); if(!b) return; card().t = b.dataset.theme; save(); renderThemes(); renderCard(); pop($('flip')); navigator.vibrate?.(8); });
+$('themes').addEventListener('click', e => { const b = e.target.closest('.sw'); if(!b) return; card().t = b.dataset.theme; if(b.dataset.theme === 'custom'){ card().c1 = $('b-c1').value; card().c2 = $('b-c2').value; } save(); renderThemes(); renderCard(); pop($('flip')); navigator.vibrate?.(8); });
 
 const flip = $('flip');
 const doFlip = () => { if(!hasProfile()){ msg('cardmsg','Add your name first to get your QR code.', true); return; } const on = flip.classList.toggle('on'); $('fliplabel').textContent = on ? 'Show my card' : 'Show my QR'; navigator.vibrate?.(12); };
@@ -659,13 +884,24 @@ $('t-booth').addEventListener('click', openBooth);
 $('t-backup').addEventListener('click', openBackup);
 $('vlangs').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; S.vlang = b.dataset.l; $('vlangs').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); paint($('vcard'), S.viewing, S.vlang); pop($('vcard')); });
 $('t-lock').addEventListener('click', openLock);
+$('t-applock').addEventListener('click', openAppLock);
+for(const id of ['b-c1','b-c2']) $(id).addEventListener('input', () => { card().t = 'custom'; card().c1 = $('b-c1').value; card().c2 = $('b-c2').value; save(); renderCard(); applyTheme($('swc'), card()); });
+$('logo').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  try{ const img = await loadImg(f), m = 160, sc = Math.min(1, m / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+    cv.width = Math.round(img.width*sc); cv.height = Math.round(img.height*sc); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    card().logo = cv.toDataURL('image/png'); save(); renderThemes(); renderCard(); pop($('flip'));
+  }catch(err){ msg('cardmsg','Couldn\'t read that image.', true); }
+});
+$('logodel').addEventListener('click', () => { delete card().logo; save(); renderThemes(); renderCard(); });
 
 // ---------- wiring: recipient ----------
 $('v-save').addEventListener('click', () => { saveVcf(S.viewing); msg('viewmsg','Opening your phone\'s contacts…'); });
 $('v-keep').addEventListener('click', () => {
   const p = S.viewing; if(!p) return;
   if(S.contacts.some(c => c.name === p.name && c.email === p.email && c.tel === p.tel)){ msg('viewmsg','Already in your TapCard contacts.'); return; }
-  S.contacts.unshift({...p, event: S.event.on ? S.event.name : '', note:'', at:Date.now(), id:uid()}); save();
+  const kc = {...p, event: S.event.on ? S.event.name : '', note:'', stage:'New', at:Date.now(), id:uid()};
+  S.contacts.unshift(kc); save(); autoHook(kc);
   msg('viewmsg','Saved. Find it under Contacts in your TapCard.');
 });
 $('v-own').addEventListener('click', () => { history.replaceState(null, '', base()); route(); });
@@ -701,14 +937,18 @@ $('paper').addEventListener('change', async e => {
   }catch(err){ msg('scanmsg','The card reader couldn\'t start: ' + (err && err.message || err), true); }
 });
 for(const f of ['name','title','org','tel','email','url']) $('f-'+f).addEventListener('input', refreshFound);
-$('discard').addEventListener('click', () => { S.pending = null; $('found').hidden = true; $('sf').reset(); msg('scanmsg',''); });
+const resetVoiceRate = () => { S.pendingVoice = null; S.pendingRate = ''; voicePreview($('s-voice'), null); const rb = $('s-voice').querySelector('[data-rec]'); rb.textContent = 'Record voice note'; rb.classList.remove('on'); $('s-rate').querySelectorAll('[data-r]').forEach(o => o.setAttribute('aria-pressed','false')); };
+$('s-rate').addEventListener('click', e => { const x = e.target.closest('[data-r]'); if(!x) return; S.pendingRate = S.pendingRate === x.dataset.r ? '' : x.dataset.r; $('s-rate').querySelectorAll('[data-r]').forEach(o => o.setAttribute('aria-pressed', o.dataset.r === S.pendingRate)); navigator.vibrate?.(8); });
+$('s-voice').querySelector('[data-rec]').addEventListener('click', e => toggleRecord(e.currentTarget, bl => { S.pendingVoice = bl; voicePreview($('s-voice'), bl); }));
+$('discard').addEventListener('click', () => { S.pending = null; $('found').hidden = true; $('sf').reset(); resetVoiceRate(); msg('scanmsg',''); });
 $('sf').addEventListener('submit', e => {
   e.preventDefault(); if(!S.pending) return; refreshFound();
-  const c = {...S.pending, event:$('s-event').value.trim(), note:$('s-note').value.trim(), at:Date.now(), id:uid()};
+  const c = {...S.pending, event:$('s-event').value.trim(), note:$('s-note').value.trim(), rating:S.pendingRate, stage:'New', at:Date.now(), id:uid()};
   const days = $('s-rem').value;
-  S.contacts.unshift(c); save();
+  if(S.pendingVoice){ c.voice = true; vSet(c.id, S.pendingVoice).catch(() => { c.voice = false; save(); }); }
+  S.contacts.unshift(c); save(); autoHook(c);
   if(days) setReminder(c, days);
-  S.pending = null; $('sf').reset(); $('found').hidden = true;
+  S.pending = null; $('sf').reset(); resetVoiceRate(); $('found').hidden = true;
   msg('scanmsg', days ? 'Saved. Add the reminder to your calendar when it opens.' : 'Saved to contacts.'); renderList(); renderEvbar();
 });
 
@@ -716,9 +956,13 @@ $('sf').addEventListener('submit', e => {
 $('q').addEventListener('input', renderList);
 $('filters').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; S.filter = b.dataset.f; renderList(); });
 $('list').addEventListener('click', e => {
+  const rb = e.target.closest('.rate [data-r]');
+  if(rb){ const c = S.contacts.find(k => k.id === rb.parentElement.dataset.id); if(c){ c.rating = c.rating === rb.dataset.r ? '' : rb.dataset.r; save(); renderList(); navigator.vibrate?.(8); } return; }
   const b = e.target.closest('button[data-a]'); if(!b) return;
   const c = S.contacts.find(k => k.id === b.dataset.id); if(!c) return;
   const a = b.dataset.a;
+  if(a === 'play') playVoice(c);
+  if(a === 'meet') openMeeting(c);
   if(a === 'vcf') saveVcf(c);
   if(a === 'fu') openFollowUp(c);
   if(a === 'rem'){
@@ -727,17 +971,34 @@ $('list').addEventListener('click', e => {
     $('dlgbody').querySelectorAll('[data-days]').forEach(x => x.onclick = () => { setReminder(c, x.dataset.days); dlg.close(); renderList(); });
   }
   if(a === 'edit'){
-    openDlg('<h3>Edit contact</h3><form id="ef" style="margin-top:14px"><div class="two"><label>Name<input id="e-name"></label><label>Job title<input id="e-title"></label></div><label>Company<input id="e-org"></label><div class="two"><label>Phone<input id="e-tel" type="tel"></label><label>Email<input id="e-email" type="email"></label></div><label>Where you met<input id="e-event" list="events"></label><label>Note<textarea id="e-note" rows="3"></textarea></label><div class="acts"><button class="pri" type="submit">Save</button><button class="sec" type="button" id="e-del">Delete contact</button></div></form>');
+    openDlg('<h3>'+esc(c.name || 'Contact')+'</h3><div class="acts" style="margin-top:12px"><button class="sec" type="button" id="e-vcf">Save to phone contacts</button></div><form id="ef" style="margin-top:14px"><div class="two"><label>Name<input id="e-name"></label><label>Job title<input id="e-title"></label></div><label>Company<input id="e-org"></label><div class="two"><label>Phone<input id="e-tel" type="tel"></label><label>Email<input id="e-email" type="email"></label></div><label>Where you met<input id="e-event" list="events"></label>' +
+      '<div class="two"><div><span class="lbl">Lead rating</span><div class="rate" id="e-rate">'+Object.entries(RATE).map(([k,[l]]) => '<button type="button" data-r="'+k+'" aria-pressed="'+(c.rating===k)+'">'+l+'</button>').join('')+'</div></div><label>Stage<select id="e-stage">'+STAGES.map(st => '<option'+(stageOf(c)===st ? ' selected' : '')+'>'+st+'</option>').join('')+'</select></label></div>' +
+      '<label>Note<textarea id="e-note" rows="3"></textarea></label><div><span class="lbl">Voice note</span><div class="voice" id="e-voice"><button type="button" class="sec rec" data-rec>'+(c.voice ? 'Re-record' : 'Record voice note')+'</button>'+(c.voice ? '<button type="button" class="sec play" id="e-vdel">Delete voice note</button>' : '')+'</div></div>' +
+      '<div class="acts"><button class="pri" type="submit">Save</button><button class="sec" type="button" id="e-del">Delete contact</button></div></form>');
+    let eRate = c.rating || '', eVoice = null, eVdel = false;
+    $('e-vcf').onclick = () => saveVcf(c);
+    $('e-rate').onclick = ev => { const x = ev.target.closest('[data-r]'); if(!x) return; eRate = eRate === x.dataset.r ? '' : x.dataset.r; $('e-rate').querySelectorAll('[data-r]').forEach(o => o.setAttribute('aria-pressed', o.dataset.r === eRate)); };
+    if(c.voice) vGet(c.id).then(bl => voicePreview($('e-voice'), bl)).catch(() => {});
+    $('e-voice').querySelector('[data-rec]').onclick = ev => toggleRecord(ev.currentTarget, bl => { eVoice = bl; eVdel = false; voicePreview($('e-voice'), bl); });
+    if($('e-vdel')) $('e-vdel').onclick = () => { eVdel = true; eVoice = null; voicePreview($('e-voice'), null); $('e-vdel').remove(); };
     for(const f of ['name','title','org','tel','email','event','note']) $('e-'+f).value = c[f] || '';
-    $('ef').onsubmit = ev => { ev.preventDefault(); for(const f of ['name','title','org','tel','email','event','note']) c[f] = $('e-'+f).value.trim(); save(); dlg.close(); renderList(); };
+    $('ef').onsubmit = async ev => { ev.preventDefault(); for(const f of ['name','title','org','tel','email','event','note']) c[f] = $('e-'+f).value.trim();
+      c.rating = eRate; if(c.stage !== $('e-stage').value){ c.stage = $('e-stage').value; c.stageAt = Date.now(); }
+      try{ if(eVoice){ await vSet(c.id, eVoice); c.voice = true; } else if(eVdel){ await vDel(c.id); c.voice = false; } }catch(err){}
+      save(); dlg.close(); renderList(); };
     let armed = 0;
-    $('e-del').onclick = () => { if(Date.now() - armed > 3000){ armed = Date.now(); $('e-del').textContent = 'Tap again to delete'; return; } S.contacts = S.contacts.filter(k => k !== c); save(); dlg.close(); renderList(); };
+    $('e-del').onclick = () => { if(Date.now() - armed > 3000){ armed = Date.now(); $('e-del').textContent = 'Tap again to delete'; return; } S.contacts = S.contacts.filter(k => k !== c); if(c.voice) vDel(c.id).catch(() => {}); save(); dlg.close(); renderList(); };
   }
 });
-$('exportcsv').addEventListener('click', exportCsv);
-$('exportall').addEventListener('click', () => {
-  if(!S.contacts.length){ msg('listmsg','No contacts to export yet.', true); return; }
-  download('TapCard_contacts.vcf', S.contacts.map(vcard).join('\r\n'), 'text/vcard');
+$('crm').addEventListener('click', openCrm);
+$('fl-stage').innerHTML = '<option value="">All stages</option>' + STAGES.map(st => '<option>'+st+'</option>').join('');
+$('fl-rate').addEventListener('change', e => { S.rf = e.target.value; renderList(); });
+$('fl-stage').addEventListener('change', e => { S.sf = e.target.value; renderList(); });
+$('pipe').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if(!b) return; S.sf = S.sf === b.dataset.st ? '' : b.dataset.st; $('fl-stage').value = S.sf; renderList(); });
+$('list').addEventListener('change', e => {
+  const sel = e.target.closest('[data-stage]'); if(!sel) return;
+  const c = S.contacts.find(k => k.id === sel.dataset.stage); if(!c) return;
+  c.stage = sel.value; c.stageAt = Date.now(); save(); renderList();
 });
 
 
