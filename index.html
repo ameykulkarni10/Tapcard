@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#00463c">
+<title>TapCard</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TapCard">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1714);--ink:light-dark(#12201c,#e8efe9);--mute:light-dark(#566660,#9fb0a9);--line:light-dark(#dfe6e2,#25332e);--field:light-dark(#f4f7f5,#16221e);--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+button,input,textarea{font:inherit}
+button{min-height:44px;border-radius:10px;border:0;padding:0 16px;font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,label.btn:focus-within{outline:3px solid var(--coral);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--g);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 16px 0}
+.wrap{max-width:1000px;margin:0 auto}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{font-size:clamp(32px,6vw,44px);color:var(--lime)}
+header p{margin:4px 0 0;color:#cfe3da;font-size:15px}
+nav{display:flex;gap:4px;margin-top:18px}
+nav button{background:transparent;color:#cfe3da;border-radius:10px 10px 0 0;flex:1;max-width:160px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{padding:20px 16px 48px}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--g);color:#fff;border-radius:20px;padding:22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;box-shadow:0 18px 40px -20px #00463c99}
+.card h2{font-size:clamp(24px,4vw,30px);color:var(--lime)}
+.card .role{color:#cfe3da;margin-top:6px;font-size:15px}
+.card ul{list-style:none;padding:0;margin:16px 0 0;font-size:14px;display:grid;gap:4px}
+.card li{overflow-wrap:anywhere}
+.card a{color:#fff}
+.qr{background:#fff;border-radius:12px;padding:8px;width:160px;height:160px;display:grid;place-items:center}
+.qr svg{width:100%;height:100%}
+@media(max-width:440px){.card{grid-template-columns:minmax(0,1fr)}.qr{width:200px;height:200px;justify-self:center}}
+.hint{color:var(--mute);font-size:14px;margin:10px 0 0}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.pri{background:var(--g);color:#fff}
+.sec{background:var(--field);color:var(--ink);border:1px solid var(--line)}
+form{display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:14px;font-weight:500;color:var(--mute)}
+input,textarea{font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:440px){.two{grid-template-columns:minmax(0,1fr)}}
+.msg{margin-top:12px;font-size:14px;padding:10px 12px;border-radius:10px;background:var(--field);border-left:4px solid var(--g)}
+.msg.bad{border-left-color:var(--coral)}
+.msg:empty{display:none}
+
+.drop{border:2px dashed var(--line);border-radius:18px;padding:24px 16px;text-align:center;background:var(--field)}
+.drop h3{font-size:24px}
+video{width:100%;max-width:420px;border-radius:14px;background:#000;margin-top:14px;aspect-ratio:1;object-fit:cover}
+label.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--field);border:1px solid var(--line);color:var(--ink);font-weight:600;cursor:pointer}
+label.btn input{position:absolute;opacity:0;width:1px;height:1px}
+
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.bar input{flex:1 1 220px}
+.list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.item{border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:6px}
+.item h3{font-size:20px}
+.item .r{color:var(--mute);font-size:14px}
+.tag{display:inline-block;background:var(--lime);color:var(--g);font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;justify-self:start}
+.item .n{font-size:14px;background:var(--field);padding:8px 10px;border-radius:8px}
+.item .c{font-size:14px;overflow-wrap:anywhere}
+.item .acts button{min-height:40px;padding:0 12px;font-size:14px}
+.empty{color:var(--mute);text-align:center;padding:40px 10px;border:2px dashed var(--line);border-radius:18px}
+
+#v-view{max-width:520px;margin:0 auto}
+#v-view .card{grid-template-columns:minmax(0,1fr)}
+.big{width:100%;min-height:52px;font-size:17px}
+.mine{margin-top:28px;padding-top:20px;border-top:1px solid var(--line);text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1>TapCard</h1>
+      <p id="tagline">Share your card by QR or NFC. Save everyone you meet.</p>
+    </div>
+    <nav role="tablist" id="nav">
+      <button role="tab" aria-selected="true" data-v="card">My card</button>
+      <button role="tab" aria-selected="false" data-v="scan">Scan</button>
+      <button role="tab" aria-selected="false" data-v="list">Contacts <span id="count"></span></button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- Recipient view: opened from a QR code, NFC tap or shared link -->
+<section id="v-view" hidden>
+  <div class="card" id="vcard"></div>
+  <div class="acts">
+    <button class="pri big" id="v-save">Save to phone contacts</button>
+    <button class="sec big" id="v-keep">Keep in my TapCard</button>
+  </div>
+  <div class="msg" id="viewmsg" role="status"></div>
+  <div class="mine">
+    <p class="hint">Want your own card? It takes a minute, no app download.</p>
+    <button class="sec" id="v-own">Create my free card</button>
+  </div>
+</section>
+
+<section id="v-card">
+  <div class="grid">
+    <div>
+      <div class="card" id="preview"></div>
+      <p class="hint">People point their camera at the code, or tap your NFC card, and your card opens in their browser. They don't need an app.</p>
+      <div class="acts">
+        <button class="pri" id="share">Share my link</button>
+        <button class="sec" id="nfc">Write to NFC card</button>
+        <button class="sec" id="mysave">Download my .vcf</button>
+      </div>
+      <div class="msg" id="cardmsg" role="status"></div>
+    </div>
+    <form id="pf" autocomplete="on">
+      <h3>Your details</h3>
+      <div class="two">
+        <label>Full name<input id="p-name" autocomplete="name" placeholder="e.g. Sara Al Mansoori"></label>
+        <label>Job title<input id="p-title" autocomplete="organization-title"></label>
+      </div>
+      <label>Company<input id="p-org" autocomplete="organization"></label>
+      <div class="two">
+        <label>Phone<input id="p-tel" type="tel" autocomplete="tel"></label>
+        <label>Email<input id="p-email" type="email" autocomplete="email"></label>
+      </div>
+      <div class="two">
+        <label>Website<input id="p-url" type="url" placeholder="https://"></label>
+        <label>LinkedIn<input id="p-li" placeholder="linkedin.com/in/…"></label>
+      </div>
+      <p class="hint">Your details are stored only on this phone and inside your card link. No account, no server.</p>
+    </form>
+  </div>
+</section>
+
+<section id="v-scan" hidden>
+  <div class="grid">
+    <div class="drop">
+      <h3>Scan a card</h3>
+      <p class="hint">Point at someone's TapCard QR code.</p>
+      <div class="acts" style="justify-content:center">
+        <button class="pri" id="cam">Start camera</button>
+        <label class="btn">Use a photo<input type="file" id="shot" accept="image/*"></label>
+      </div>
+      <video id="vid" playsinline muted hidden></video>
+      <canvas id="cv" hidden></canvas>
+    </div>
+    <div>
+      <div class="msg" id="scanmsg" role="status"></div>
+      <div id="found" hidden>
+        <div class="card" id="fcard"></div>
+        <form id="sf" style="margin-top:16px">
+          <label>Where you met<input id="s-event" placeholder="e.g. GITEX, Hall 4"></label>
+          <label>Note<textarea id="s-note" rows="3" placeholder="e.g. wants pricing, follow up in Jan"></textarea></label>
+          <div class="acts"><button class="pri" type="submit">Save contact</button><button class="sec" type="button" id="discard">Discard</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="v-list" hidden>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search name, company, event or note" aria-label="Search contacts">
+    <button class="sec" id="exportall">Export all (.vcf)</button>
+  </div>
+  <div class="list" id="list"></div>
+  <div class="msg" id="listmsg" role="status"></div>
+</section>
+</main>
+
+<script src="qrcode.js"></script>
+<script src="jsQR.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const F = ['name','title','org','tel','email','url','li'];
+const KEY = 'tapcard';
+let S = {profile:{}, contacts:[], pending:null, viewing:null};
+
+// ---------- storage ----------
+function load(){ try{ const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if(d){ S.profile = d.profile || {}; S.contacts = d.contacts || []; } }catch(e){} }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify({profile:S.profile, contacts:S.contacts})); }catch(e){} }
+
+// ---------- card link: profile packed into the URL fragment (never sent to any server) ----------
+const b64e = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d = s => decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
+function pack(p){ const o = {}; for(const f of F) if(p[f]) o[f] = p[f].trim(); return b64e(JSON.stringify(o)); }
+function unpack(code){ try{ const o = JSON.parse(b64d(code)); const p = {}; for(const f of F) if(typeof o[f] === 'string') p[f] = o[f].slice(0,200); return (p.name || p.email || p.tel) ? p : null; }catch(e){ return null; } }
+const base = () => location.origin + location.pathname;
+const cardLink = p => base() + '#c=' + pack(p);
+function fromUrl(text){ const m = String(text).match(/#c=([A-Za-z0-9_-]+)/); return m ? unpack(m[1]) : null; }
+
+// ---------- vCard ----------
+const ve = s => String(s || '').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/([,;])/g,'\\$1');
+function vcard(p){
+  const parts = (p.name || '').trim().split(/\s+/), last = parts.length > 1 ? parts.pop() : '', first = parts.join(' ');
+  const L = ['BEGIN:VCARD','VERSION:3.0','N:'+ve(last)+';'+ve(first)+';;;','FN:'+ve(p.name)];
+  if(p.org) L.push('ORG:'+ve(p.org));
+  if(p.title) L.push('TITLE:'+ve(p.title));
+  if(p.tel) L.push('TEL;TYPE=CELL:'+ve(p.tel));
+  if(p.email) L.push('EMAIL:'+ve(p.email));
+  if(p.url) L.push('URL:'+ve(p.url));
+  if(p.li) L.push('URL;TYPE=LinkedIn:'+ve(/^https?:/.test(p.li) ? p.li : 'https://'+p.li));
+  const note = [p.event && ('Met at '+p.event), p.note].filter(Boolean).join(' — ');
+  if(note) L.push('NOTE:'+ve(note));
+  L.push('END:VCARD'); return L.join('\r\n');
+}
+const un = s => s.replace(/\\n/gi,'\n').replace(/\\([,;\\])/g,'$1');
+function parseV(t){
+  if(!/BEGIN:VCARD/i.test(t)) return null;
+  const p = {};
+  for(const l of t.replace(/\r\n[ \t]/g,'').split(/\r?\n/)){
+    const i = l.indexOf(':'); if(i < 0) continue;
+    const k = l.slice(0,i).toUpperCase(), b = k.split(';')[0], v = un(l.slice(i+1));
+    if(b==='FN') p.name = v; else if(b==='ORG') p.org = v.split(';')[0]; else if(b==='TITLE') p.title = v;
+    else if(b==='TEL' && !p.tel) p.tel = v; else if(b==='EMAIL' && !p.email) p.email = v;
+    else if(b==='URL'){ if(/LINKEDIN/.test(k) || /linkedin\.com/i.test(v)) p.li = v; else if(!p.url) p.url = v; }
+  }
+  return (p.name || p.email || p.tel) ? p : null;
+}
+function download(name, text){
+  const blob = new Blob([text], {type:'text/vcard'}), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+const fileName = p => (p.name || 'contact').replace(/[^\p{L}\p{N} _-]/gu,'').trim().replace(/\s+/g,'_') + '.vcf';
+
+// ---------- rendering ----------
+function qrSvg(text){
+  if(!window.qrcode) return '<span style="color:#333;font-size:12px">QR loading…</span>';
+  const q = qrcode(0,'M'); q.addData(unescape(encodeURIComponent(text))); q.make();
+  return q.createSvgTag({cellSize:4, margin:0, scalable:true});
+}
+function linkify(x){
+  if(/^\+?[\d\s()-]{6,}$/.test(x)) return '<a href="tel:'+esc(x.replace(/[^\d+]/g,''))+'">'+esc(x)+'</a>';
+  if(/@/.test(x)) return '<a href="mailto:'+esc(x)+'">'+esc(x)+'</a>';
+  const u = /^https?:/.test(x) ? x : 'https://'+x;
+  return '<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(x)+'</a>';
+}
+function cardHtml(p, qr){
+  const rows = [p.tel,p.email,p.url,p.li].filter(Boolean).map(x => '<li>'+linkify(x)+'</li>').join('');
+  return '<div><h2>'+esc(p.name || 'Your name')+'</h2><div class="role">'+esc([p.title,p.org].filter(Boolean).join(' · '))+'</div><ul>'+rows+'</ul></div>' +
+    (qr ? '<div class="qr" aria-label="QR code that opens this card">'+qrSvg(cardLink(p))+'</div>' : '');
+}
+const hasProfile = () => !!(S.profile.name || S.profile.email || S.profile.tel);
+function renderCard(){ $('preview').innerHTML = cardHtml(S.profile, hasProfile()); }
+function renderList(){
+  const q = $('q').value.trim().toLowerCase();
+  const rows = S.contacts.filter(c => !q || [c.name,c.org,c.title,c.event,c.note].join(' ').toLowerCase().includes(q));
+  $('count').textContent = S.contacts.length ? '('+S.contacts.length+')' : '';
+  $('list').innerHTML = rows.length ? rows.map(c =>
+    '<div class="item"><h3>'+esc(c.name)+'</h3><div class="r">'+esc([c.title,c.org].filter(Boolean).join(' · '))+'</div>' +
+    (c.event ? '<span class="tag">'+esc(c.event)+'</span>' : '') +
+    '<div class="c">'+[c.tel,c.email].filter(Boolean).map(linkify).join('<br>')+'</div>' +
+    (c.note ? '<div class="n">'+esc(c.note)+'</div>' : '') +
+    '<div class="r">Saved '+esc(new Date(c.at).toLocaleString())+'</div>' +
+    '<div class="acts"><button class="sec" data-vcf="'+esc(c.id)+'">Save to phone</button><button class="sec" data-del="'+esc(c.id)+'">Delete</button></div></div>'
+  ).join('') : '<div class="empty">'+(S.contacts.length ? 'No contacts match that search.' : 'No contacts yet. Scan someone\'s card to add them.')+'</div>';
+}
+function msg(id, t, bad){ const m = $(id); m.textContent = t; m.classList.toggle('bad', !!bad); }
+
+function show(v){
+  stopCam();
+  const viewing = v === 'view';
+  $('nav').hidden = viewing;
+  $('tagline').textContent = viewing ? 'A digital visiting card was shared with you.' : 'Share your card by QR or NFC. Save everyone you meet.';
+  for(const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.v === v);
+  for(const s of ['view','card','scan','list']) $('v-'+s).hidden = s !== v;
+  if(v === 'list') renderList();
+}
+function route(){
+  const p = fromUrl(location.hash);
+  if(p){ S.viewing = p; $('vcard').innerHTML = cardHtml(p, false); msg('viewmsg',''); show('view'); }
+  else show(hasProfile() ? 'card' : 'card');
+}
+
+// ---------- scanning ----------
+let stream = null, raf = 0;
+function handleCode(text){
+  const p = fromUrl(text) || parseV(text);
+  if(!p){ msg('scanmsg','That QR code isn\'t a contact card.', true); return false; }
+  S.pending = p; $('fcard').innerHTML = cardHtml(p, false); $('found').hidden = false;
+  msg('scanmsg','Card found. Add where you met and a note, then save.');
+  return true;
+}
+function decode(src, w, h){
+  const cv = $('cv'), sc = Math.min(1, 1000 / Math.max(w, h));
+  cv.width = Math.round(w*sc); cv.height = Math.round(h*sc);
+  const x = cv.getContext('2d', {willReadFrequently:true}); x.drawImage(src, 0, 0, cv.width, cv.height);
+  const d = x.getImageData(0, 0, cv.width, cv.height);
+  return window.jsQR ? jsQR(d.data, cv.width, cv.height) : null;
+}
+async function startCam(){
+  if(!navigator.mediaDevices?.getUserMedia){ msg('scanmsg','Camera not available here. Use a photo instead.', true); return; }
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}, audio:false});
+    const v = $('vid'); v.srcObject = stream; v.hidden = false; await v.play();
+    $('cam').textContent = 'Stop camera'; msg('scanmsg','Looking for a QR code…');
+    const tick = () => {
+      if(!stream) return;
+      if(v.readyState >= 2){ const r = decode(v, v.videoWidth, v.videoHeight); if(r && handleCode(r.data)){ stopCam(); return; } }
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+  }catch(e){ msg('scanmsg','Camera permission was denied. Use a photo instead.', true); }
+}
+function stopCam(){
+  cancelAnimationFrame(raf);
+  if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+  const v = $('vid'); if(v){ v.hidden = true; v.srcObject = null; }
+  const c = $('cam'); if(c) c.textContent = 'Start camera';
+}
+
+// ---------- wiring ----------
+load();
+for(const f of F){ const el = $('p-'+f); el.value = S.profile[f] || ''; el.addEventListener('input', () => { S.profile[f] = el.value; renderCard(); save(); }); }
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => show(b.dataset.v)));
+
+$('share').addEventListener('click', async () => {
+  if(!hasProfile()){ msg('cardmsg','Add your name first.', true); return; }
+  const url = cardLink(S.profile);
+  try{
+    if(navigator.share){ await navigator.share({title:(S.profile.name||'My')+' — visiting card', url}); return; }
+    await navigator.clipboard.writeText(url); msg('cardmsg','Link copied. Paste it in WhatsApp, email or LinkedIn.');
+  }catch(e){ if(e.name !== 'AbortError') msg('cardmsg', url); }
+});
+$('nfc').addEventListener('click', async () => {
+  if(!hasProfile()){ msg('cardmsg','Add your name first.', true); return; }
+  if(!('NDEFReader' in window)){ msg('cardmsg','Writing NFC needs Chrome on Android. On iPhone, copy your link and write it to the card with a free NFC app (e.g. NFC Tools) once. After that, any phone can tap it.', true); return; }
+  try{
+    msg('cardmsg','Hold a blank NFC card or sticker to the back of your phone…');
+    await new NDEFReader().write({records:[{recordType:'url', data:cardLink(S.profile)}]});
+    msg('cardmsg','Done. Any phone that taps this card opens your TapCard.');
+  }catch(e){ msg('cardmsg','NFC write failed or was cancelled: '+e.message, true); }
+});
+$('mysave').addEventListener('click', () => { if(hasProfile()) download(fileName(S.profile), vcard(S.profile)); else msg('cardmsg','Add your name first.', true); });
+
+$('v-save').addEventListener('click', () => { download(fileName(S.viewing), vcard(S.viewing)); msg('viewmsg','Opening your phone\'s contacts…'); });
+$('v-keep').addEventListener('click', () => {
+  const p = S.viewing; if(!p) return;
+  if(S.contacts.some(c => c.name === p.name && c.email === p.email && c.tel === p.tel)){ msg('viewmsg','Already in your TapCard contacts.'); return; }
+  S.contacts.unshift({...p, event:'', note:'', at:Date.now(), id:String(Date.now())}); save();
+  msg('viewmsg','Saved. Find it under Contacts in your TapCard.');
+});
+$('v-own').addEventListener('click', () => { history.replaceState(null, '', base()); route(); });
+
+$('cam').addEventListener('click', () => stream ? stopCam() : startCam());
+$('shot').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return; stopCam(); msg('scanmsg','Reading photo…');
+  const img = new Image(), u = URL.createObjectURL(f);
+  img.onload = () => { const r = decode(img, img.width, img.height); URL.revokeObjectURL(u); e.target.value = ''; if(!r) msg('scanmsg','No QR code found. Try a closer, sharper photo.', true); else handleCode(r.data); };
+  img.onerror = () => msg('scanmsg','Couldn\'t open that image.', true);
+  img.src = u;
+});
+$('discard').addEventListener('click', () => { S.pending = null; $('found').hidden = true; msg('scanmsg',''); });
+$('sf').addEventListener('submit', e => {
+  e.preventDefault(); if(!S.pending) return;
+  S.contacts.unshift({...S.pending, event:$('s-event').value.trim(), note:$('s-note').value.trim(), at:Date.now(), id:String(Date.now())});
+  S.pending = null; $('sf').reset(); $('found').hidden = true; msg('scanmsg','Saved to contacts.'); save(); renderList();
+});
+$('q').addEventListener('input', renderList);
+$('list').addEventListener('click', e => {
+  const v = e.target.dataset.vcf, d = e.target.dataset.del;
+  if(v){ const c = S.contacts.find(k => k.id === v); if(c) download(fileName(c), vcard(c)); }
+  if(d){ S.contacts = S.contacts.filter(k => k.id !== d); save(); renderList(); }
+});
+$('exportall').addEventListener('click', () => {
+  if(!S.contacts.length){ msg('listmsg','No contacts to export yet.', true); return; }
+  download('TapCard_contacts.vcf', S.contacts.map(vcard).join('\r\n'));
+});
+
+window.addEventListener('hashchange', route);
+window.addEventListener('load', renderCard); // redraw QR once the library is ready
+renderCard(); renderList(); route();
+if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
