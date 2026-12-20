@@ -10,6 +10,7 @@ const FORM = ['label','name','title','org','tel','wa','email','url','adr','li','
 
 // [id, label, gradient start, gradient end, text, subtext, brand colour]
 const THEMES = [
+  ['holo','Holo','#2a3aa8','#0a0824','#ffffff','#d2dbff','#5b7bff'],
   ['navy','Navy','#13397a','#050f24','#ffffff','#b9cdf0','#0b5cc4'],
   ['emerald','Emerald','#0d5a4a','#03241d','#ffffff','#cfe8dc','#0b5b4b'],
   ['onyx','Onyx','#2a2a2a','#050505','#ffffff','#b9b9b9','#111111'],
@@ -24,7 +25,7 @@ const THEMES = [
 ];
 const HEX = /^#[0-9a-f]{6}$/i;
 const isCustom = p => p.t === 'custom' && HEX.test(p.c1 || '') && HEX.test(p.c2 || '');
-const theme = p => isCustom(p) ? 'custom' : THEMES.some(t => t[0] === p.t) ? p.t : 'navy';
+const theme = p => isCustom(p) ? 'custom' : THEMES.some(t => t[0] === p.t) ? p.t : 'holo';
 const lum = h => { const n = parseInt(h.slice(1),16), c = [n>>16, n>>8&255, n&255].map(v => { v /= 255; return v <= .03928 ? v/12.92 : ((v+.055)/1.055)**2.4; }); return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
 const mix = (a, b, t) => '#' + [0,1,2].map(i => { const x = parseInt(a.slice(1+2*i,3+2*i),16), y = parseInt(b.slice(1+2*i,3+2*i),16); return Math.round(x + (y-x)*t).toString(16).padStart(2,'0'); }).join('');
 function customTheme(p){
