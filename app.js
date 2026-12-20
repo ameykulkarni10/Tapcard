@@ -579,6 +579,16 @@ $('exportall').addEventListener('click', () => {
   download('TapCard_contacts.vcf', S.contacts.map(vcard).join('\r\n'), 'text/vcard');
 });
 
+
+// ---------- appearance: auto / light / dark ----------
+function setMode(m){
+  try{ localStorage.setItem('tapcard-mode', m); }catch(e){}
+  if(m === 'light' || m === 'dark') document.documentElement.dataset.theme = m; else delete document.documentElement.dataset.theme;
+  $('mode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+}
+$('mode').addEventListener('click', e => { const b = e.target.closest('button'); if(b) setMode(b.dataset.m); });
+setMode((() => { try{ return localStorage.getItem('tapcard-mode') || 'auto'; }catch(e){ return 'auto'; } })());
+
 // ---------- start ----------
 renderMine(); renderList(); route();
 window.addEventListener('hashchange', route);
