@@ -1259,7 +1259,11 @@ renderMine(); renderList(); route();
 window.addEventListener('hashchange', route);
 window.addEventListener('storage', e => { if(e.key !== KEY) return; try{ const d = JSON.parse(e.newValue || '{}'); if(d.contacts) S.contacts = d.contacts; renderList(); }catch(_){} });
 window.addEventListener('load', renderCard);
-if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if('serviceWorker' in navigator && location.protocol === 'https:'){
+  const hadSW = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if(hadSW && !reloaded && $('meet').hidden){ reloaded = true; location.reload(); } });   // show a new version straight away
+  navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(r => r.update()).catch(() => {});
+}
 
 // test hook for the paper-card parser
 window.__tapcard = { parseCardText };
