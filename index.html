@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a2a5e">
-<title>TapCard</title>
+<title>Tappio</title>
 <script>try{var m=localStorage.getItem("tapcard-mode");if(m==="light"||m==="dark")document.documentElement.dataset.theme=m}catch(e){}</script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="TapCard">
+<meta name="apple-mobile-web-app-title" content="Tappio">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f9,#070c16);--surf:light-dark(#ffffff,#0f1727);--ink:light-dark(#0b1830,#eef2f8);--mute:light-dark(#66718a,#93a0b8);--line:light-dark(#e2e7ef,#1f2a3d);--field:light-dark(#f6f8fb,#0b1322);--em:#0b5cc4;--em2:#0a2246;--mint:#d7e6ff;--accent:#e2c9a0;--shadow:0 1px 2px #0000000d,0 12px 32px -12px #0a1f4433}
@@ -298,7 +298,7 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
 <header>
   <div class="wrap">
     <div class="top">
-      <div class="brand"><span class="logo"><i></i></span><div><h1>TapCard</h1><p id="tagline">Share your card by QR or NFC</p></div></div>
+      <div class="brand"><span class="logo"><i></i></span><div><h1>Tappio</h1><p id="tagline">Share your card by QR or NFC</p></div></div>
       <div class="mode" id="mode" role="group" aria-label="Appearance">
         <button type="button" class="auto" data-m="auto" aria-label="Match phone setting">AUTO</button>
         <button type="button" data-m="light" aria-label="Light mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -319,7 +319,7 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
   <div class="links" id="vlinks"></div>
   <div class="acts">
     <button class="pri big" id="v-save">Save to phone contacts</button>
-    <button class="sec big" id="v-keep">Keep in my TapCard</button>
+    <button class="sec big" id="v-keep">Keep in my Tappio</button>
   </div>
   <div class="msg" id="viewmsg" role="status"></div>
 
@@ -432,7 +432,7 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
   <div class="grid">
     <div class="drop">
       <h3>Scan a card</h3>
-      <p class="hint">Point at someone's TapCard QR code.</p>
+      <p class="hint">Point at someone's Tappio QR code.</p>
       <div class="acts" style="justify-content:center">
         <button class="pri" id="cam">Start camera</button>
         <label class="btn">Use a photo<input type="file" id="shot" accept="image/*"></label>
@@ -441,7 +441,7 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
       <canvas id="cv" hidden></canvas>
       <div class="or">or</div>
       <h3 style="font-size:19px">Paper visiting card</h3>
-      <p class="hint">Take a photo of a printed card. TapCard reads the details for you, right on this phone.</p>
+      <p class="hint">Take a photo of a printed card. Tappio reads the details for you, right on this phone.</p>
       <div class="acts" style="justify-content:center"><label class="btn">Scan paper card<input type="file" id="paper" accept="image/*" capture="environment"></label></div>
       <div class="prog" id="ocrprog" hidden><i></i></div>
     </div>
@@ -489,7 +489,7 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
 </main>
 
 <div class="booth" id="booth" hidden role="dialog" aria-label="Booth mode"></div>
-<div class="lock" id="lock" hidden role="dialog" aria-label="TapCard is locked"></div>
+<div class="lock" id="lock" hidden role="dialog" aria-label="Tappio is locked"></div>
 <input type="file" id="restore" accept="application/json,.json" hidden>
 <dialog id="dlg"><div class="dl" id="dlgbody"></div></dialog>
 

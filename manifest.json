@@ -1,6 +1,6 @@
 {
-  "name": "TapCard",
-  "short_name": "TapCard",
+  "name": "Tappio",
+  "short_name": "Tappio",
   "description": "Share your digital visiting card by QR or NFC tap.",
   "start_url": "./",
   "scope": "./",

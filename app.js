@@ -1,4 +1,4 @@
-// TapCard — serverless digital visiting card. All data lives on the phone and inside the card link.
+// Tappio — serverless digital visiting card. All data lives on the phone and inside the card link.
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -357,7 +357,7 @@ function reminderIcs(c, when){
   const end = new Date(start.getTime() + 30*60000);
   const stamp = d => icsDate(d) + 'T' + String(d.getHours()).padStart(2,'0') + String(d.getMinutes()).padStart(2,'0') + '00';
   const desc = [c.title && c.org ? c.title+', '+c.org : c.title || c.org, c.tel, c.email, c.event && 'Met at '+c.event, c.note].filter(Boolean).join('\n');
-  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//TapCard//EN','BEGIN:VEVENT','UID:'+uid()+'@tapcard','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(start),'DTEND:'+stamp(end),
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Tappio//EN','BEGIN:VEVENT','UID:'+uid()+'@tapcard','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(start),'DTEND:'+stamp(end),
     'SUMMARY:'+icsEsc('Follow up with '+(c.name || 'contact')),'DESCRIPTION:'+icsEsc(desc),
     'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('Follow up with '+(c.name || 'contact')),'TRIGGER:-PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
 }
@@ -432,7 +432,7 @@ async function openBackground(){
   if(!hasProfile()){ msg('cardmsg','Add your name first.', true); return; }
   const cv = await drawBackground(p), url = cv.toDataURL('image/png');
   openDlg('<h3>Virtual background</h3><p class="hint">Uses your card design. Your name sits top-left, and the QR code bottom-right so people on the call can scan it. In Teams: Background effects → Add new. In Zoom: Settings → Backgrounds → +.</p><img class="vbg" alt="Virtual background preview" src="'+url+'"><div class="acts"><button class="pri" id="bgdl">Download image</button></div>');
-  $('bgdl').onclick = () => cv.toBlob(b => download('TapCard_background_'+safeName(p.name)+'.png', b), 'image/png');
+  $('bgdl').onclick = () => cv.toBlob(b => download('Tappio_background_'+safeName(p.name)+'.png', b), 'image/png');
 }
 
 
@@ -445,8 +445,8 @@ function qrPng(p, size){
 }
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const WALLET_STEPS = {
-  apple: ['Download your QR image below (it saves to Photos or Files).', 'Install the free <b>Pass2U Wallet</b> app from the App Store.', 'Tap <b>+</b>, choose to read the barcode <b>from a photo</b>, and pick your QR image.', 'Type your name as the card title, choose a colour, then tap <b>Add to Apple Wallet</b>.', 'Open Wallet and show the pass. People scan it to get your TapCard.'],
-  google: ['Download your QR image below.', 'Open <b>Google Wallet</b> → <b>Add to Wallet</b> → <b>Everything else</b> → <b>Photo</b>, and pick your QR image. (If that option isn\'t shown in your country, use the free <b>Pass2U Wallet</b> app from Google Play instead.)', 'Name it "My visiting card" and save.', 'Open Wallet and show the pass. People scan it to get your TapCard.'],
+  apple: ['Download your QR image below (it saves to Photos or Files).', 'Install the free <b>Pass2U Wallet</b> app from the App Store.', 'Tap <b>+</b>, choose to read the barcode <b>from a photo</b>, and pick your QR image.', 'Type your name as the card title, choose a colour, then tap <b>Add to Apple Wallet</b>.', 'Open Wallet and show the pass. People scan it to get your Tappio.'],
+  google: ['Download your QR image below.', 'Open <b>Google Wallet</b> → <b>Add to Wallet</b> → <b>Everything else</b> → <b>Photo</b>, and pick your QR image. (If that option isn\'t shown in your country, use the free <b>Pass2U Wallet</b> app from Google Play instead.)', 'Name it "My visiting card" and save.', 'Open Wallet and show the pass. People scan it to get your Tappio.'],
 };
 function openWallet(){
   const p = card();
@@ -458,7 +458,7 @@ function openWallet(){
     '<div id="wsteps">'+steps(isIOS ? 'apple' : 'google')+'</div>' +
     '<img class="vbg tall" alt="Your card QR code" src="'+url+'" style="max-width:200px"><div class="acts"><button class="pri" id="wdl">Download QR image</button></div>');
   $('dlgbody').querySelectorAll('[data-w]').forEach(b => b.onclick = () => { $('dlgbody').querySelectorAll('[data-w]').forEach(o => o.setAttribute('aria-pressed', o === b)); $('wsteps').innerHTML = steps(b.dataset.w); });
-  $('wdl').onclick = () => cv.toBlob(b => download('TapCard_QR_'+safeName(p.name)+'.png', b), 'image/png');
+  $('wdl').onclick = () => cv.toBlob(b => download('Tappio_QR_'+safeName(p.name)+'.png', b), 'image/png');
 }
 async function drawLock(p){
   const [, , c1, c2, ink, sub] = themeOf(p), W = 1179, H = 2556;
@@ -482,7 +482,7 @@ async function openLock(){
   if(!hasProfile()){ msg('cardmsg','Add your name first.', true); return; }
   const cv = await drawLock(p), url = cv.toDataURL('image/png');
   openDlg('<h3>Lock screen QR</h3><p class="hint">Set this as your lock-screen wallpaper. At an event, just wake your phone and let people scan. iPhone: open the image in Photos → Share → <b>Use as Wallpaper</b>. Android: Photos → ⋮ → <b>Use as</b> → Wallpaper.</p><img class="vbg tall" alt="Lock screen wallpaper preview" src="'+url+'"><div class="acts"><button class="pri" id="lkdl">Download wallpaper</button></div>');
-  $('lkdl').onclick = () => cv.toBlob(b => download('TapCard_lockscreen_'+safeName(p.name)+'.png', b), 'image/png');
+  $('lkdl').onclick = () => cv.toBlob(b => download('Tappio_lockscreen_'+safeName(p.name)+'.png', b), 'image/png');
 }
 
 
@@ -610,7 +610,7 @@ function openBackup(){
     const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
     const voice = {};
     for(const c of S.contacts.filter(c => c.voice)){ try{ const b = await vGet(c.id); if(b) voice[c.id] = await blobToData(b); }catch(e){} }
-    download('TapCard_backup_' + stamp + '.json', JSON.stringify({app:'TapCard', version:2, exported:d.toISOString(), cards:S.cards, active:S.active, contacts:S.contacts, templates:S.templates, event:S.event, hook:S.hook, voice}, null, 1), 'application/json');
+    download('Tappio_backup_' + stamp + '.json', JSON.stringify({app:'Tappio', version:2, exported:d.toISOString(), cards:S.cards, active:S.active, contacts:S.contacts, templates:S.templates, event:S.event, hook:S.hook, voice}, null, 1), 'application/json');
     msg('bkmsg','Backup downloaded. Keep it somewhere safe.');
   };
   $('bk-load').onclick = () => $('restore').click();
@@ -619,7 +619,7 @@ $('restore').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if(!f) return;
   try{
     const d = JSON.parse(await f.text());
-    if(d.app !== 'TapCard' || !Array.isArray(d.contacts) || !Array.isArray(d.cards)) throw new Error('not a TapCard backup');
+    if(!['Tappio','TapCard'].includes(d.app) || !Array.isArray(d.contacts) || !Array.isArray(d.cards)) throw new Error('not a Tappio backup');
     const ids = new Set(S.contacts.map(c => c.id)), cids = new Set(S.cards.map(c => c.id));
     const newContacts = d.contacts.filter(c => c && c.id && !ids.has(c.id));
     const blank = S.cards.length === 1 && !hasProfile(S.cards[0]);
@@ -631,7 +631,7 @@ $('restore').addEventListener('change', async e => {
     if(Array.isArray(d.templates)){ const tids = new Set(S.templates.map(t => t.id)); S.templates.push(...d.templates.filter(t => t && t.id && !tids.has(t.id))); }
     save(); renderMine(); renderList();
     msg('bkmsg', 'Restored ' + newCards.length + ' card' + (newCards.length === 1 ? '' : 's') + ' and ' + newContacts.length + ' contact' + (newContacts.length === 1 ? '' : 's') + '. Nothing was overwritten.');
-  }catch(err){ msg('bkmsg','That file isn\'t a TapCard backup.', true); }
+  }catch(err){ msg('bkmsg','That file isn\'t a Tappio backup.', true); }
 });
 
 
@@ -683,7 +683,7 @@ function openMeeting(c){
   $('m-ics').onclick = () => {
     const d = opts()[0]; if(!d){ msg('mmsg','Pick a time first.', true); return; }
     const end = new Date(d.getTime() + Number($('m-len').value) * 60000), st = x => icsDate(x) + 'T' + pad2(x.getHours()) + pad2(x.getMinutes()) + '00';
-    const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//TapCard//EN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+uid()+'@tapcard','DTSTAMP:'+st(new Date()),'DTSTART:'+st(d),'DTEND:'+st(end),
+    const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Tappio//EN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+uid()+'@tapcard','DTSTAMP:'+st(new Date()),'DTSTART:'+st(d),'DTEND:'+st(end),
       'SUMMARY:'+icsEsc('Meeting: ' + (me.name ? me.name + ' / ' : '') + (c.name || 'contact')),'LOCATION:'+icsEsc($('m-where').value.trim()),
       'DESCRIPTION:'+icsEsc([c.title && c.org ? c.title + ', ' + c.org : c.org, c.tel, c.email, c.note].filter(Boolean).join('\n')),
       ...(c.email ? ['ATTENDEE;CN='+icsEsc(c.name || c.email)+';RSVP=TRUE:mailto:'+c.email] : []),
@@ -719,10 +719,10 @@ const visible = () => { const q = $('q').value.trim().toLowerCase(); return S.co
 function exportFor(key){
   const rows = visible(); if(!rows.length) return false;
   const k = CRMS[key];
-  download('TapCard_' + k.label.replace(/[^A-Za-z0-9]+/g,'_') + '.csv', '\ufeff' + [k.head, ...rows.map(k.row)].map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv');
+  download('Tappio_' + k.label.replace(/[^A-Za-z0-9]+/g,'_') + '.csv', '\ufeff' + [k.head, ...rows.map(k.row)].map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv');
   return true;
 }
-const hookPayload = c => { const [f,l] = split(c.name); return {source:'TapCard', first_name:f, last_name:l, name:c.name || '', title:c.title || '', company:c.org || '', email:c.email || '', phone:c.tel || '', website:c.url || '', linkedin:c.li || '', event:c.event || '', rating:c.rating || '', stage:stageOf(c), note:c.note || '', met_at:new Date(c.at).toISOString()}; };
+const hookPayload = c => { const [f,l] = split(c.name); return {source:'Tappio', first_name:f, last_name:l, name:c.name || '', title:c.title || '', company:c.org || '', email:c.email || '', phone:c.tel || '', website:c.url || '', linkedin:c.li || '', event:c.event || '', rating:c.rating || '', stage:stageOf(c), note:c.note || '', met_at:new Date(c.at).toISOString()}; };
 async function sendHook(list){
   if(!/^https:\/\//i.test(S.hook.url || '')) return 0;
   let n = 0;
@@ -735,18 +735,18 @@ function openCrm(){
   openDlg('<h3>Export &amp; CRM</h3><p class="hint">Download a file that your CRM imports directly, with stages and ratings already mapped. ' + (filtered ? '<b>' + n + ' contacts</b> match your current filters.' : 'Exports all <b>' + n + '</b> contacts.') + '</p>' +
     '<div class="crm">' + Object.entries(CRMS).map(([k,v]) => '<button type="button" data-crm="'+k+'"><span class="ic" style="background:'+v.col+'">'+esc(v.label.slice(0,2).toUpperCase())+'</span><span>'+esc(v.label)+'<small>'+esc(v.sub)+'</small></span></button>').join('') +
     '<button type="button" data-crm="vcf"><span class="ic" style="background:#495057">VCF</span><span>Phone contacts<small>One .vcf file with everyone</small></span></button></div>' +
-    '<div class="hook"><h4>Send leads automatically</h4><p class="hint" style="margin:0">Paste a webhook URL from Zapier, Make, Power Automate or your CRM\'s workflow tool. TapCard sends each new lead straight to it.</p>' +
+    '<div class="hook"><h4>Send leads automatically</h4><p class="hint" style="margin:0">Paste a webhook URL from Zapier, Make, Power Automate or your CRM\'s workflow tool. Tappio sends each new lead straight to it.</p>' +
     '<label>Webhook URL<input id="h-url" type="url" placeholder="https://hooks.zapier.com/…" value="'+esc(S.hook.url || '')+'"></label>' +
     '<label class="sw2"><input type="checkbox" id="h-auto"'+(S.hook.auto ? ' checked' : '')+'> Send every new lead automatically</label>' +
     '<div class="acts" style="margin-top:0"><button class="pri" id="h-save">Save</button><button class="sec" id="h-test">Send test lead</button><button class="sec" id="h-all">Send '+n+' now</button></div></div><div class="msg" id="crmmsg"></div>');
   $('dlgbody').querySelectorAll('[data-crm]').forEach(b => b.onclick = () => {
     if(!n){ msg('crmmsg','No contacts to export yet.', true); return; }
-    if(b.dataset.crm === 'vcf') download('TapCard_contacts.vcf', visible().map(vcard).join('\r\n'), 'text/vcard'); else exportFor(b.dataset.crm);
+    if(b.dataset.crm === 'vcf') download('Tappio_contacts.vcf', visible().map(vcard).join('\r\n'), 'text/vcard'); else exportFor(b.dataset.crm);
     msg('crmmsg', (CRMS[b.dataset.crm] ? CRMS[b.dataset.crm].label : 'Contacts') + ' file downloaded.' + (CRMS[b.dataset.crm] && b.dataset.crm !== 'sheet' ? ' Import it under ' + CRMS[b.dataset.crm].sub + '.' : ''));
   });
   const keep = () => { const u = $('h-url').value.trim(); if(u && !/^https:\/\//i.test(u)){ msg('crmmsg','The webhook URL must start with https://', true); return false; } S.hook = {url:u, auto:$('h-auto').checked && !!u}; save(); return true; };
   $('h-save').onclick = () => { if(keep()) msg('crmmsg', S.hook.url ? 'Saved.' + (S.hook.auto ? ' New leads will be sent automatically.' : '') : 'Webhook removed.'); };
-  $('h-test').onclick = async () => { if(!keep() || !S.hook.url){ msg('crmmsg','Add a webhook URL first.', true); return; } await sendHook([{name:'Test Lead', title:'Sample', org:'TapCard test', email:'test@example.com', tel:'+971500000000', event:S.event.name || 'Test event', rating:'warm', note:'Test from TapCard', at:Date.now()}]); msg('crmmsg','Test lead sent. Check that it arrived in your CRM or Zap.'); };
+  $('h-test').onclick = async () => { if(!keep() || !S.hook.url){ msg('crmmsg','Add a webhook URL first.', true); return; } await sendHook([{name:'Test Lead', title:'Sample', org:'Tappio test', email:'test@example.com', tel:'+971500000000', event:S.event.name || 'Test event', rating:'warm', note:'Test from Tappio', at:Date.now()}]); msg('crmmsg','Test lead sent. Check that it arrived in your CRM or Zap.'); };
   $('h-all').onclick = async () => { if(!keep() || !S.hook.url){ msg('crmmsg','Add a webhook URL first.', true); return; } const k = await sendHook(visible()); msg('crmmsg', k + ' lead' + (k === 1 ? '' : 's') + ' sent.'); };
 }
 
@@ -760,8 +760,8 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const ub64 = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
 const bioAvailable = async () => { try{ return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }catch(e){ return false; } };
 async function bioRegister(){
-  const cred = await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)), rp:{name:'TapCard', id:location.hostname},
-    user:{id:crypto.getRandomValues(new Uint8Array(16)), name:'tapcard-user', displayName:'TapCard'}, pubKeyCredParams:[{type:'public-key', alg:-7},{type:'public-key', alg:-257}],
+  const cred = await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)), rp:{name:'Tappio', id:location.hostname},
+    user:{id:crypto.getRandomValues(new Uint8Array(16)), name:'tapcard-user', displayName:'Tappio'}, pubKeyCredParams:[{type:'public-key', alg:-7},{type:'public-key', alg:-257}],
     authenticatorSelection:{authenticatorAttachment:'platform', userVerification:'required', residentKey:'discouraged'}, timeout:60000}});
   return b64u(cred.rawId);
 }
@@ -774,7 +774,7 @@ function showLock(){
   const L = getLock(); if(!L || unlocked) return;
   let pin = '';
   const el = $('lock'); el.hidden = false; $('nav').hidden = true;
-  el.innerHTML = '<div class="in"><span class="logo" style="width:54px;height:54px;border-radius:16px"><i></i></span><h2>TapCard is locked</h2><div class="dots" id="ldots">'+'<i></i>'.repeat(L.len)+'</div><div class="err" id="lerr"></div>' +
+  el.innerHTML = '<div class="in"><span class="logo" style="width:54px;height:54px;border-radius:16px"><i></i></span><h2>Tappio is locked</h2><div class="dots" id="ldots">'+'<i></i>'.repeat(L.len)+'</div><div class="err" id="lerr"></div>' +
     '<div class="pad">'+[1,2,3,4,5,6,7,8,9].map(n => '<button type="button" data-k="'+n+'">'+n+'</button>').join('')+'<span></span><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Delete">⌫</button></div>' +
     (L.bio ? '<button type="button" class="bio" id="lbio">Use Face ID / fingerprint</button>' : '') + '</div>';
   const dots = () => $('ldots').querySelectorAll('i').forEach((d,i) => d.classList.toggle('f', i < pin.length));
@@ -800,7 +800,7 @@ document.addEventListener('visibilitychange', () => {
 async function openAppLock(){
   const L = getLock(), canBio = await bioAvailable();
   if(!L){
-    openDlg('<h3>App lock</h3><p class="hint">Ask for a PIN, or Face ID / fingerprint, whenever TapCard opens. People you share your card with are never asked. This keeps others out of the app on your phone; it doesn\'t encrypt your data.</p>' +
+    openDlg('<h3>App lock</h3><p class="hint">Ask for a PIN, or Face ID / fingerprint, whenever Tappio opens. People you share your card with are never asked. This keeps others out of the app on your phone; it doesn\'t encrypt your data.</p>' +
       '<form id="lf" style="margin-top:14px"><div class="two"><label>New PIN (4–6 digits)<input id="l1" type="password" inputmode="numeric" pattern="[0-9]{4,6}" autocomplete="new-password" required></label><label>Repeat PIN<input id="l2" type="password" inputmode="numeric" pattern="[0-9]{4,6}" autocomplete="new-password" required></label></div>' +
       (canBio ? '<label class="sw2"><input type="checkbox" id="lbioc" checked> Also unlock with Face ID / fingerprint</label>' : '') +
       '<div class="acts"><button class="pri" type="submit">Turn on app lock</button></div></form><div class="msg" id="lmsg"></div>');
@@ -825,7 +825,7 @@ function exportCsv(){
   if(!S.contacts.length){ msg('listmsg','No contacts to export yet.', true); return; }
   const head = ['Name','Job title','Company','Phone','Email','Website','LinkedIn','Where met','Note','Saved','Follow up'];
   const rows = S.contacts.map(c => [c.name,c.title,c.org,c.tel,c.email,c.url,c.li,c.event,c.note,new Date(c.at).toLocaleString(),c.remindAt ? new Date(c.remindAt).toLocaleDateString() : '']);
-  download('TapCard_contacts.csv', '\ufeff' + [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv');
+  download('Tappio_contacts.csv', '\ufeff' + [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv');
 }
 
 // ---------- wiring: my card ----------
@@ -873,7 +873,7 @@ $('nfc').addEventListener('click', async () => {
   try{
     msg('cardmsg','Hold a blank NFC card or sticker to the back of your phone…');
     await new NDEFReader().write({records:[{recordType:'url', data:cardLink(card())}]});
-    msg('cardmsg','Done. Any phone that taps this card opens your TapCard.');
+    msg('cardmsg','Done. Any phone that taps this card opens your Tappio.');
   }catch(e){ msg('cardmsg','NFC write failed or was cancelled: '+e.message, true); }
 });
 $('mysave').addEventListener('click', () => { if(hasProfile()) saveVcf(card()); else msg('cardmsg','Add your name first.', true); });
@@ -899,10 +899,10 @@ $('logodel').addEventListener('click', () => { delete card().logo; save(); rende
 $('v-save').addEventListener('click', () => { saveVcf(S.viewing); msg('viewmsg','Opening your phone\'s contacts…'); });
 $('v-keep').addEventListener('click', () => {
   const p = S.viewing; if(!p) return;
-  if(S.contacts.some(c => c.name === p.name && c.email === p.email && c.tel === p.tel)){ msg('viewmsg','Already in your TapCard contacts.'); return; }
+  if(S.contacts.some(c => c.name === p.name && c.email === p.email && c.tel === p.tel)){ msg('viewmsg','Already in your Tappio contacts.'); return; }
   const kc = {...p, event: S.event.on ? S.event.name : '', note:'', stage:'New', at:Date.now(), id:uid()};
   S.contacts.unshift(kc); save(); autoHook(kc);
-  msg('viewmsg','Saved. Find it under Contacts in your TapCard.');
+  msg('viewmsg','Saved. Find it under Contacts in your Tappio.');
 });
 $('v-own').addEventListener('click', () => { history.replaceState(null, '', base()); route(); });
 function backMessage(){
