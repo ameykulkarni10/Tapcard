@@ -1,5 +1,4 @@
 // Tappio — serverless digital visiting card. All data lives on the phone and inside the card link.
-{
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY = 'tapcard';
@@ -281,7 +280,7 @@ function refreshFound(){ const p = S.pending; if(!p) return; for(const f of ['na
 function handleCode(text){
   const p = fromUrl(text) || parseV(text);
   if(!p){ msg('scanmsg','That QR code isn\'t a contact card.', true); return false; }
-  openFound(p, false); msg('scanmsg','Card found. Add where you met, then save.');
+  p.src = p.src || 'qr'; openFound(p, false); msg('scanmsg','Card found. Add where you met, then save.');
   return true;
 }
 function drawTo(src, w, h, max){
@@ -499,7 +498,8 @@ function renderEvbar(){
   el.classList.toggle('on', !!on);
   if(on){
     const today = S.contacts.filter(c => c.event === S.event.name && c.at >= dayStart()).length;
-    el.innerHTML = '<span class="dot"></span><span>Event mode · <b>'+esc(S.event.name)+'</b> · '+today+' met today</span><span class="sp"></span><button class="sec" type="button" data-ev="edit">Change</button><button class="sec" type="button" data-ev="end">End</button>';
+    const g = S.event.goal, pct = g ? Math.min(100, today / g * 100) : 0;
+    el.innerHTML = '<span class="dot"></span><span>Event mode · <b>'+esc(S.event.name)+'</b> · '+(g ? today+' of '+g+' leads today' + (today >= g ? ' · goal reached 🎉' : '') : today+' met today')+'</span>' + (g ? '<span class="goal"><i style="width:'+pct.toFixed(0)+'%"></i></span>' : '') + '<span class="sp"></span><button class="sec" type="button" data-ev="edit">Change</button><button class="sec" type="button" data-ev="end">End</button>';
   } else {
     el.innerHTML = '<span>At an event? Turn on <b>event mode</b> and every scan is tagged automatically.</span><span class="sp"></span><button class="pri" type="button" data-ev="edit">Start event mode</button>';
   }
@@ -508,10 +508,11 @@ function openEventDlg(){
   const past = [...new Set(S.contacts.map(c => c.event).filter(Boolean))];
   openDlg('<h3>Event mode</h3><p class="hint">Every card you scan or keep is tagged with this event, so you can filter and follow up later.</p><form id="evf" style="margin-top:14px"><label>Event name<input id="ev-name" list="events" placeholder="e.g. GITEX Global — Hall 4" required></label>' +
     (past.length ? '<div class="tpls">'+past.slice(0,6).map(e => '<button type="button" data-pe="'+esc(e)+'">'+esc(e)+'</button>').join('')+'</div>' : '') +
+    '<label>Lead goal per day <small style="font-weight:400;color:var(--mute)">(optional)</small><input id="ev-goal" type="number" min="1" max="9999" inputmode="numeric" placeholder="e.g. 50"></label>' +
     '<div class="acts"><button class="pri" type="submit">Start event mode</button></div></form>');
-  $('ev-name').value = S.event.name || '';
+  $('ev-name').value = S.event.name || ''; $('ev-goal').value = S.event.goal || '';
   $('dlgbody').querySelectorAll('[data-pe]').forEach(b => b.onclick = () => { $('ev-name').value = b.dataset.pe; });
-  $('evf').onsubmit = e => { e.preventDefault(); const n = $('ev-name').value.trim(); if(!n) return; S.event = {name:n, on:true}; save(); dlg.close(); renderEvbar(); if(!$('found').hidden) $('s-event').value = n; };
+  $('evf').onsubmit = e => { e.preventDefault(); const n = $('ev-name').value.trim(); if(!n) return; S.event = {name:n, on:true, goal:Math.max(0, parseInt($('ev-goal').value, 10) || 0)}; save(); dlg.close(); renderEvbar(); if(!$('found').hidden) $('s-event').value = n; };
 }
 $('evbar').addEventListener('click', e => {
   const b = e.target.closest('[data-ev]'); if(!b) return;
@@ -658,7 +659,7 @@ async function toggleRecord(btn, onDone){
     const st = await navigator.mediaDevices.getUserMedia({audio:true}), chunks = [];
     rec = new MediaRecorder(st);
     rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-    recText = ''; recSR = liveSpeech(pro().lang || 'en-US', t => { recText += (recText ? ' ' : '') + t; }, () => {});
+    recText = ''; recSR = liveSpeech(prefs().lang || 'en-US', t => { recText += (recText ? ' ' : '') + t; }, () => {});
     rec.onstop = () => { st.getTracks().forEach(t => t.stop()); rec = null; recSR?.stop(); btn.classList.remove('on'); btn.textContent = 'Re-record'; clearTimeout(btn._t);
       setTimeout(() => onDone(new Blob(chunks, {type: chunks[0]?.type || 'audio/webm'}), recText.trim()), 400); };
     rec.start(); recSR?.start(); btn.classList.add('on'); btn.textContent = 'Stop recording'; navigator.vibrate?.(15);
@@ -726,33 +727,16 @@ function liveSpeech(lang, onFinal, onInterim, onStatus){
   return { start(){ on = true; make(); try{ r.start(); }catch(e){} }, stop(){ on = false; try{ r.stop(); }catch(e){} } };
 }
 
-// ---------- Pro settings (AI key stays on this phone; sent only to Anthropic) ----------
-const PROKEY = 'tappio-pro';
-const pro = () => { try{ return JSON.parse(localStorage.getItem(PROKEY) || '{}'); }catch(e){ return {}; } };
-const setPro = v => { try{ localStorage.setItem(PROKEY, JSON.stringify(v)); }catch(e){} };
-const hasAI = () => !!(pro().key || '').startsWith('sk-');
-function openPro(){
-  const P = pro();
-  openDlg('<h3>Tappio Pro <span class="aibadge">PRO</span></h3><p class="hint">AI meeting summaries: a clear recap, decisions, action items with owners and dates, a suggested lead rating and a ready-to-send follow-up message.</p>' +
-    '<div class="hook"><h4>Early access: use your own AI key</h4><p class="hint" style="margin:0">Paste an Anthropic API key from console.anthropic.com. It\'s stored only on this phone and sent only to Anthropic when you summarise. Usage is billed to that key (usually a few fils per meeting).</p>' +
-    '<label>API key<input id="pk" type="password" autocomplete="off" placeholder="sk-ant-…" value="'+esc(P.key || '')+'"></label>' +
-    '<label>AI model<select id="pm"><option value="claude-haiku-5-5">Fast and low cost</option><option value="claude-sonnet-5-5">Most detailed</option></select></label>' +
-    '<label>Meeting language<select id="pl"><option value="en-US">English</option><option value="ar-AE">العربية — Arabic</option><option value="en-GB">English (UK)</option><option value="hi-IN">हिन्दी — Hindi</option></select></label>' +
-    '<div class="acts" style="margin-top:0"><button class="pri" id="ps">Save</button><button class="sec" id="pt">Test key</button>'+(P.key ? '<button class="sec" id="pr">Remove key</button>' : '')+'</div></div>' +
-    '<p class="hint" style="margin-top:14px">Without a key, Tappio still makes a free summary on your phone, with key points, action items, amounts and dates.</p><div class="msg" id="pmsg"></div>');
-  $('pm').value = P.model || 'claude-haiku-5-5'; $('pl').value = P.lang || 'en-US';
-  const keep = () => { const k = $('pk').value.trim(); if(k && !k.startsWith('sk-')){ msg('pmsg','That doesn\'t look like an Anthropic key (it starts with sk-ant-).', true); return false; } setPro({key:k, model:$('pm').value, lang:$('pl').value}); return true; };
-  $('ps').onclick = () => { if(keep()) msg('pmsg', hasAI() ? 'Saved. AI summaries are on.' : 'Saved. Using free on-phone summaries.'); };
-  $('pt').onclick = async () => { if(!keep() || !hasAI()){ msg('pmsg','Add a key first.', true); return; } msg('pmsg','Testing…'); try{ await callAI('Reply with the single word OK.', 10); msg('pmsg','Key works. AI summaries are on.'); }catch(e){ msg('pmsg','The key didn\'t work: ' + e.message, true); } };
-  if($('pr')) $('pr').onclick = () => { setPro({model:$('pm').value, lang:$('pl').value}); openPro(); };
-}
-async function callAI(prompt, max){
-  const P = pro();
-  const r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json', 'x-api-key':P.key, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true'},
-    body: JSON.stringify({model:P.model || 'claude-haiku-5-5', max_tokens:max || 1500, messages:[{role:'user', content:prompt}]})});
-  const d = await r.json().catch(() => ({}));
-  if(!r.ok) throw new Error(d?.error?.message || ('HTTP ' + r.status));
-  return (d.content || []).map(b => b.text || '').join('');
+// ---------- speech language (stays on this phone) ----------
+const PREFKEY = 'tappio-pro';   // old key name kept so existing language choices carry over
+const prefs = () => { try{ const p = JSON.parse(localStorage.getItem(PREFKEY) || '{}'); return {lang:p.lang}; }catch(e){ return {}; } };
+const setPrefs = v => { try{ localStorage.setItem(PREFKEY, JSON.stringify(v)); }catch(e){} };
+const LANGS = [['en-US','English'],['ar-AE','العربية — Arabic'],['en-GB','English (UK)'],['hi-IN','हिन्दी — Hindi'],['fr-FR','Français'],['ru-RU','Русский']];
+function openLang(){
+  const cur = prefs().lang || 'en-US';
+  openDlg('<h3>Speech language</h3><p class="hint">Used for live transcripts in instant meetings and voice notes.</p><div class="crm">' +
+    LANGS.map(([v,l]) => '<button type="button" data-l="'+v+'"'+(v === cur ? ' aria-pressed="true"' : '')+'><span>'+esc(l)+'</span>'+(v === cur ? '<small>Selected</small>' : '')+'</button>').join('') + '</div>');
+  $('dlgbody').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { setPrefs({lang:b.dataset.l}); window.fx?.buzz(8); dlg.close(); });
 }
 
 // ---------- summaries ----------
@@ -783,24 +767,13 @@ function localSummary(text, c, meta){
   const follow = 'Hi ' + first + ', thanks for your time' + (c?.event ? ' at ' + c.event : '') + '. A quick recap of what we discussed:\n' + keyPts.slice(0,3).map(k => '• ' + k).join('\n') + (actions.length ? '\n\nNext steps:\n' + actions.slice(0,3).map(a => '• ' + a).join('\n') : '') + '\n\nBest regards,\n' + ((S.cards.find(hasProfile) || {}).name || '');
   return {title: 'Meeting with ' + (c?.name || 'contact'), summary, key_points:keyPts, action_items:actions.map(a => ({task:a})), decisions:[], amounts, dates, topics, rating, next_step: actions[0] || '', follow_up_message: follow, ai:false};
 }
-async function aiSummary(text, c, meta){
-  const me = S.cards.find(hasProfile) || {};
-  const prompt = 'You turn conversations captured at trade shows and business meetings into a crisp summary for a salesperson.\n' +
-    'My name: ' + (me.name || 'me') + (me.org ? ', ' + me.org : '') + '.\nOther person: ' + (c ? [c.name, c.title, c.org].filter(Boolean).join(', ') : 'unknown') + (c?.event ? '. Met at: ' + c.event : '') + '.\n' +
-    (meta.dur ? 'Length: ' + Math.round(meta.dur/60) + ' minutes.\n' : '') + 'The transcript comes from automatic speech recognition, so it has no punctuation and some words may be wrong. Typed notes are marked [NOTE].\n\n<transcript>\n' + text.slice(0, 60000) + '\n</transcript>\n\n' +
-    'Reply with JSON only, no prose, in the same language as the transcript, using exactly these keys:\n{"title": short title, "summary": 2-3 sentence overview, "key_points": [up to 6 strings], "decisions": [strings], "action_items": [{"task": string, "owner": "me" | "them" | name, "due": string or ""}], "amounts": [figures mentioned], "dates": [dates mentioned], "rating": "hot" | "warm" | "cold", "next_step": one sentence, "follow_up_message": a short friendly follow-up message from me to them, signed with my name}';
-  const raw = await callAI(prompt, 1800), j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
-  return {...j, key_points:j.key_points || [], decisions:j.decisions || [], action_items:(j.action_items || []).map(a => typeof a === 'string' ? {task:a} : a), amounts:j.amounts || [], dates:j.dates || [], ai:true};
-}
 async function summarise(text, c, meta){
-  if(hasAI()){ try{ return await aiSummary(text, c, meta); }catch(e){ const s = localSummary(text, c, meta); s.aiError = e.message; return s; } }
   return localSummary(text, c, meta);
 }
 const fmtDur = s => Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0');
 function summaryHtml(m){
   const s = m.summary || {}, rl = RATE[s.rating];
-  return '<div class="sum"><div class="meta"><span>'+esc(new Date(m.at).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'</span>'+(m.dur ? '<span>'+fmtDur(m.dur)+'</span>' : '')+(s.ai ? '<span class="aibadge">AI SUMMARY</span>' : '<span>On-phone summary</span>')+(rl ? '<span style="background:'+rl[1]+';color:#fff;border-color:'+rl[1]+'">'+rl[0]+' lead</span>' : '')+'</div>' +
-    (s.aiError ? '<div class="msg bad" style="margin-top:10px">AI summary failed ('+esc(s.aiError)+'). Showing the free summary.</div>' : '') +
+  return '<div class="sum"><div class="meta"><span>'+esc(new Date(m.at).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'</span>'+(m.dur ? '<span>'+fmtDur(m.dur)+'</span>' : '')+('<span>On-phone summary</span>')+(rl ? '<span style="background:'+rl[1]+';color:#fff;border-color:'+rl[1]+'">'+rl[0]+' lead</span>' : '')+'</div>' +
     '<p class="ov">'+esc(s.summary || '')+'</p>' +
     (s.key_points?.length ? '<h4>Key points</h4><ul>'+s.key_points.map(k => '<li>'+esc(k)+'</li>').join('')+'</ul>' : '') +
     (s.decisions?.length ? '<h4>Decisions</h4><ul>'+s.decisions.map(k => '<li>'+esc(k)+'</li>').join('')+'</ul>' : '') +
@@ -813,7 +786,7 @@ function openSummary(c, m){
   const s = m.summary || {};
   openDlg('<h3>'+esc(s.title || 'Meeting summary')+'</h3>' + summaryHtml(m) +
     '<div class="acts">' + (s.follow_up_message ? '<button class="pri" id="sm-send">Send recap</button>' : '') + '<button class="sec" id="sm-copy">Copy summary</button>' + (m.audio ? '<button class="sec" id="sm-play">▶ Recording</button>' : '') +
-    (!s.ai && hasAI() && m.text ? '<button class="sec" id="sm-ai">Redo with AI</button>' : '') + (s.rating && c.rating !== s.rating ? '<button class="sec" id="sm-rate">Set as '+RATE[s.rating][0]+' lead</button>' : '') + '<button class="sec" id="sm-del">Delete</button></div><div class="msg" id="smmsg"></div>');
+    (s.rating && c.rating !== s.rating ? '<button class="sec" id="sm-rate">Set as '+RATE[s.rating][0]+' lead</button>' : '') + '<button class="sec" id="sm-del">Delete</button></div><div class="msg" id="smmsg"></div>');
   $('dlgbody').querySelectorAll('[data-done]').forEach(x => x.onchange = () => { m.done = m.done || {}; m.done[x.dataset.done] = x.checked; save(); });
   const plain = () => [s.title, s.summary, s.key_points?.length && 'Key points:\n' + s.key_points.map(k => '• ' + k).join('\n'), s.decisions?.length && 'Decisions:\n' + s.decisions.map(k => '• ' + k).join('\n'), s.action_items?.length && 'Action items:\n' + s.action_items.map(a => '• ' + a.task + (a.owner ? ' (' + a.owner + ')' : '') + (a.due ? ' — ' + a.due : '')).join('\n'), s.next_step && 'Next step: ' + s.next_step].filter(Boolean).join('\n\n');
   $('sm-copy').onclick = async () => { try{ await navigator.clipboard.writeText(plain()); msg('smmsg','Copied.'); }catch(e){ msg('smmsg','Copy was blocked.', true); } };
@@ -824,7 +797,6 @@ function openSummary(c, m){
     else navigator.clipboard?.writeText(t).then(() => msg('smmsg','Recap copied. This contact has no phone or email.'));
   };
   if($('sm-play')) $('sm-play').onclick = async () => { try{ const b = await vGet('m:' + m.id); if(b) new Audio(URL.createObjectURL(b)).play(); }catch(e){} };
-  if($('sm-ai')) $('sm-ai').onclick = async () => { $('sm-ai').innerHTML = '<span class="spin"></span>'; m.summary = await summarise(m.text, c, m); save(); openSummary(c, m); };
   if($('sm-rate')) $('sm-rate').onclick = () => { c.rating = s.rating; save(); renderList(); $('sm-rate').remove(); };
   let armed = 0;
   $('sm-del').onclick = () => { if(Date.now() - armed > 3000){ armed = Date.now(); $('sm-del').textContent = 'Tap again to delete'; return; } c.meetings = (c.meetings || []).filter(x => x !== m); if(m.audio) vDel('m:' + m.id).catch(() => {}); save(); dlg.close(); renderList(); };
@@ -832,7 +804,7 @@ function openSummary(c, m){
 function openNotes(c){
   const ms = (c.meetings || []).slice().sort((a,b) => b.at - a.at);
   openDlg('<h3>Notes with '+esc(c.name || 'contact')+'</h3>' +
-    '<div class="crm">' + ms.map(m => '<button type="button" data-m="'+esc(m.id)+'"><span class="ic" style="background:'+(m.summary?.ai ? '#c9973f' : '#0b5cc4')+'">'+(m.summary?.ai ? 'AI' : (m.kind === 'all' ? 'ALL' : 'MTG'))+'</span><span>'+esc(m.summary?.title || 'Meeting')+'<small>'+esc(new Date(m.at).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+(m.dur ? ' · ' + fmtDur(m.dur) : '')+'</small></span></button>').join('') + '</div>' +
+    '<div class="crm">' + ms.map(m => '<button type="button" data-m="'+esc(m.id)+'"><span class="ic" style="background:#0b5cc4">'+(m.kind === 'all' ? 'ALL' : 'MTG')+'</span><span>'+esc(m.summary?.title || 'Meeting')+'<small>'+esc(new Date(m.at).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+(m.dur ? ' · ' + fmtDur(m.dur) : '')+'</small></span></button>').join('') + '</div>' +
     '<div class="acts"><button class="pri" id="nt-new">Start instant meeting</button>' + (allNotesText(c) ? '<button class="sec" id="nt-all">Summarise all notes</button>' : '') + '</div>');
   $('dlgbody').querySelectorAll('[data-m]').forEach(b => b.onclick = () => openSummary(c, c.meetings.find(m => m.id === b.dataset.m)));
   $('nt-new').onclick = () => { dlg.close(); openMeetingMode(c); };
@@ -845,14 +817,14 @@ async function summariseAll(c){
   const text = allNotesText(c); if(!text) return;
   $('dlgbody').innerHTML = '<p style="padding:30px;text-align:center"><span class="spin"></span><br><br>Summarising everything about '+esc(c.name || 'this contact')+'…</p>';
   const m = {id:uid(), at:Date.now(), dur:0, kind:'all', text};
-  m.summary = await summarise(text, c, m); m.summary.title = (m.summary.title && m.summary.ai ? m.summary.title : 'Everything about ' + (c.name || 'contact'));
+  m.summary = await summarise(text, c, m); m.summary.title = 'Everything about ' + (c.name || 'contact');
   c.meetings = [...(c.meetings || []), m]; save(); renderList(); openSummary(c, m);
 }
 
 // ---------- instant meeting mode ----------
 let MT = null;
 function openMeetingMode(c){
-  const lang = pro().lang || 'en-US';
+  const lang = prefs().lang || 'en-US';
   MT = {c, lang, text:'', parts:[], notes:[], started:0, elapsed:0, paused:false, rec:null, chunks:[], sr:null, stream:null, tick:0, ac:null};
   const el = $('meet'); el.hidden = false; $('nav').hidden = true;
   el.innerHTML = '<div class="top2"><h2>'+(c ? 'Meeting with '+esc(c.name || 'contact') : 'Instant meeting')+'</h2><button type="button" class="x" id="mx" aria-label="Cancel meeting">×</button></div>' +
@@ -931,7 +903,7 @@ async function endMeeting(keep){
   if(c) finishMeeting(c, m); else pickContactFor(m);
 }
 async function finishMeeting(c, m){
-  openDlg('<p style="padding:30px;text-align:center"><span class="spin"></span><br><br>'+(hasAI() ? 'Writing your AI summary…' : 'Summarising on your phone…')+'</p>');
+  openDlg('<p style="padding:30px;text-align:center"><span class="spin"></span><br><br>'+'Summarising on your phone…'+'</p>');
   m.summary = m.text.trim() ? await summarise(m.text, c, m) : {title:'Meeting recording', summary:'Recording saved. No speech was transcribed, so there\'s nothing to summarise yet.', key_points:[], action_items:[]};
   c.meetings = [...(c.meetings || []), m];
   if(stageOf(c) === 'New') { c.stage = 'Contacted'; c.stageAt = Date.now(); }
@@ -1141,7 +1113,7 @@ $('t-backup').addEventListener('click', openBackup);
 $('vlangs').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; S.vlang = b.dataset.l; $('vlangs').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); paint($('vcard'), S.viewing, S.vlang); pop($('vcard')); });
 $('t-lock').addEventListener('click', openLock);
 $('t-applock').addEventListener('click', openAppLock);
-$('t-pro').addEventListener('click', openPro);
+$('t-lang').addEventListener('click', openLang);
 $('meetcta').addEventListener('click', () => { stopCam(); openMeetingMode(null); });
 $('navmeet').addEventListener('click', () => { stopCam(); closeSide(); openMeetingMode(null); });
 for(const id of ['b-c1','b-c2']) $(id).addEventListener('input', () => { card().t = 'custom'; card().c1 = $('b-c1').value; card().c2 = $('b-c2').value; save(); renderCard(); applyTheme($('swc'), card()); });
@@ -1193,7 +1165,7 @@ $('paper').addEventListener('change', async e => {
     if(qr && handleCode(qr.data)) return;
     const p = parseCardText(await ocr(img));
     if(!p.name && !p.email && !p.tel){ msg('scanmsg','Couldn\'t read that card. Try a flat, well-lit photo, filling the frame.', true); return; }
-    openFound(p, true); msg('scanmsg','Card read. Check the details, then save.');
+    p.src = 'paper'; openFound(p, true); msg('scanmsg','Card read. Check the details, then save.');
   }catch(err){ msg('scanmsg','The card reader couldn\'t start: ' + (err && err.message || err), true); }
 });
 for(const f of ['name','title','org','tel','email','url']) $('f-'+f).addEventListener('input', refreshFound);
@@ -1295,4 +1267,3 @@ if('serviceWorker' in navigator && location.protocol === 'https:'){
 
 // test hook for the paper-card parser
 window.__tapcard = { parseCardText };
-}

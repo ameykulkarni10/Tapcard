@@ -520,6 +520,8 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
     <button type="button" class="tool" id="t-wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 10h-5a2 2 0 0 0 0 4h5z"/></svg><span>Save to Wallet<small>Apple &amp; Google Wallet</small></span></button>
     <button type="button" class="tool" id="t-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><rect x="9" y="11" width="6" height="6" rx="1"/><path d="M10 6h4"/></svg><span>Lock screen QR<small>Phone wallpaper</small></span></button>
     <button type="button" class="tool" id="t-booth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 21h8M12 16v5M8 8h3v3H8zM13 8h3M13 11h3"/></svg><span>Booth mode<small>Full-screen QR</small></span></button>
+    <button type="button" class="tool" id="t-kiosk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg><span>Visitor kiosk<small>Visitors enter their own details</small></span></button>
+    <button type="button" class="tool" id="t-report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Event report<small>One-page summary of a show</small></span></button>
     <button type="button" class="tool" id="mysave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg><span>Contact file<small>Download your .vcf</small></span></button>
   </div>
 </section>
@@ -527,7 +529,7 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
 <section id="v-settings" hidden>
   <h2 class="ptitle">Settings</h2>
   <div class="tools">
-    <button type="button" class="tool" id="t-pro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L19 8.3l-3.8 3.4 1.1 5L12 14.2 7.7 16.7l1.1-5L5 8.3l5.1-.7z"/></svg><span>Tappio Pro <i class="pro">PRO</i><small>AI meeting summaries</small></span></button>
+    <button type="button" class="tool" id="t-lang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v4"/></svg><span>Speech language<small>For meeting and voice-note transcripts</small></span></button>
     <button type="button" class="tool" id="t-applock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>App lock<small>PIN or Face ID</small></span></button>
     <button type="button" class="tool" id="t-backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Backup &amp; restore<small>Move to a new phone</small></span></button>
   </div>
@@ -540,6 +542,7 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
   <button type="button" class="meetcta" id="meetcta"><span class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span><b>Start instant meeting</b><small>Record, transcribe and get a summary with action items</small></span></button>
   <div class="grid">
     <div class="drop">
+      <button type="button" class="badgecta" id="badgecta"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M10 3v3h4V3M9 11h6M9 15h6M9 18h3"/></svg></span><span><b>Scan event badges</b><small>Rapid lead capture at your stand</small></span><span class="go">›</span></button>
       <h3>Scan a card</h3>
       <p class="hint">Point at someone's Tappio QR code.</p>
       <div class="acts" style="justify-content:center">
@@ -585,7 +588,7 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
 <section id="v-list" hidden>
   <div class="bar">
     <input id="q" type="search" placeholder="Search name, company, event or note" aria-label="Search contacts">
-    <button class="pri" id="crm">Export &amp; CRM</button>
+    <button class="pri" id="crm">Export &amp; CRM</button><button class="sec" id="rep2" type="button">Event report</button>
   </div>
   <div class="stats" id="stats"></div>
   <div class="byev" id="pipe" hidden></div>
@@ -611,5 +614,6 @@ input[dir=rtl],textarea[dir=rtl]{font-family:"IBM Plex Sans Arabic",Barlow,sans-
 <script src="jsQR.js"></script>
 <script src="app.js"></script>
 <script src="fx.js"></script>
+<script src="events.js"></script>
 </body>
 </html>
