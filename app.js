@@ -240,7 +240,7 @@ function show(v){
   stopCam();
   const viewing = v === 'view';
   $('nav').hidden = viewing; $('menu').hidden = viewing; document.body.classList.toggle('viewing', viewing);
-  $('tagline').textContent = viewing ? 'Digital visiting card' : ({card:'Share your card by QR or NFC', edit:'Edit your card', list:'Your leads', scan:'Scan a card', tools:'Share tools', settings:'Settings'}[v] || '');
+  $('tagline').textContent = viewing ? 'Digital visiting card' : ({card:'Share your card by QR or link', edit:'Edit your card', list:'Your leads', scan:'Scan a card', tools:'Share tools', settings:'Settings'}[v] || '');
   for(const b of document.querySelectorAll('#nav [data-v], #side [data-v]')) b.setAttribute('aria-current', b.dataset.v === v ? 'page' : 'false');
   $('fab').setAttribute('aria-selected', v === 'scan');
   for(const s of ['view','card','scan','list','edit','tools','settings']) $('v-'+s).hidden = s !== v;
@@ -1118,15 +1118,6 @@ $('share').addEventListener('click', async () => {
     if(navigator.share){ await navigator.share({title:(card().name||'My')+' — visiting card', url}); return; }
     await navigator.clipboard.writeText(url); msg('cardmsg','Link copied. Paste it in WhatsApp, email or LinkedIn.');
   }catch(e){ if(e.name !== 'AbortError') msg('cardmsg', url); }
-});
-$('nfc').addEventListener('click', async () => {
-  if(!hasProfile()){ msg('cardmsg','Add your name first.', true); return; }
-  if(!('NDEFReader' in window)){ msg('cardmsg','Writing NFC needs Chrome on Android. On iPhone, copy your link and write it to the card with a free NFC app (e.g. NFC Tools) once. After that, any phone can tap it.', true); return; }
-  try{
-    msg('cardmsg','Hold a blank NFC card or sticker to the back of your phone…');
-    await new NDEFReader().write({records:[{recordType:'url', data:cardLink(card())}]});
-    msg('cardmsg','Done. Any phone that taps this card opens your Tappio.');
-  }catch(e){ msg('cardmsg','NFC write failed or was cancelled: '+e.message, true); }
 });
 $('mysave').addEventListener('click', () => { if(hasProfile()) saveVcf(card()); else msg('cardmsg','Add your name first.', true); });
 $('t-sig').addEventListener('click', openSignature);
