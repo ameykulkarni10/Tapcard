@@ -706,14 +706,22 @@ function openMeeting(c){
 
 // ---------- live speech-to-text (browser's built-in recogniser) ----------
 const SRClass = window.SpeechRecognition || window.webkitSpeechRecognition;
-function liveSpeech(lang, onFinal, onInterim){
+// Android gives the microphone to one user at a time, so recording audio blocks live transcription there.
+const MIC_SHARED = !/Android/i.test(navigator.userAgent);
+const SR_ERR = {'not-allowed':'Microphone access for speech is blocked. Allow the microphone for this app in your phone settings.', 'service-not-allowed':'Speech recognition is turned off on this phone. Check that Google speech services are installed and enabled.', 'audio-capture':'Another app is using the microphone.', 'network':'Live transcript needs an internet connection. Retrying…', 'language-not-supported':'This language isn\'t supported for live transcript on this phone.'};
+function liveSpeech(lang, onFinal, onInterim, onStatus){
   if(!SRClass) return null;
-  let on = false, r = null;
+  let on = false, r = null, fails = 0;
+  const say = m => { try{ onStatus?.(m); }catch(e){} };
   const make = () => {
     r = new SRClass(); r.lang = lang; r.continuous = true; r.interimResults = true;
-    r.onresult = e => { let interim = ''; for(let i = e.resultIndex; i < e.results.length; i++){ const t = e.results[i][0].transcript.trim(); if(!t) continue; if(e.results[i].isFinal) onFinal(t); else interim += t + ' '; } onInterim(interim.trim()); };
-    r.onend = () => { if(on) setTimeout(() => { try{ make(); r.start(); }catch(e){} }, 250); };   // keep listening through pauses
-    r.onerror = e => { if(e.error === 'not-allowed' || e.error === 'service-not-allowed') on = false; };
+    r.onresult = e => { fails = 0; say(''); let interim = ''; for(let i = e.resultIndex; i < e.results.length; i++){ const t = e.results[i][0].transcript.trim(); if(!t) continue; if(e.results[i].isFinal) onFinal(t); else interim += t + ' '; } onInterim(interim.trim()); };
+    r.onend = () => { if(on) setTimeout(() => { if(!on) return; try{ make(); r.start(); }catch(e){} }, Math.min(250 * 2 ** fails, 5000)); };   // keep listening through pauses
+    r.onerror = e => {
+      if(e.error === 'no-speech' || e.error === 'aborted') return;
+      fails++; say(SR_ERR[e.error] || ('Live transcript error: ' + e.error));
+      if(e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'language-not-supported' || fails > 8) on = false;
+    };
   };
   return { start(){ on = true; make(); try{ r.start(); }catch(e){} }, stop(){ on = false; try{ r.stop(); }catch(e){} } };
 }
@@ -867,10 +875,14 @@ function drawTranscript(interim){
   box.dir = MT.lang.startsWith('ar') ? 'rtl' : 'ltr';
   if(atEnd) box.scrollTop = box.scrollHeight;
 }
+const mtSpeech = () => liveSpeech(MT.lang, t => { MT.parts.push({t}); drawTranscript(''); }, i => { MT.heard = Date.now(); drawTranscript(i); }, m => { if(MT) MT.srMsg = m; });
 async function startMeeting(){
-  try{ MT.stream = await navigator.mediaDevices.getUserMedia({audio:true}); }catch(e){ $('mst').textContent = 'Microphone permission is needed to record.'; return; }
-  try{ MT.rec = new MediaRecorder(MT.stream); MT.rec.ondataavailable = e => e.data.size && MT.chunks.push(e.data); MT.rec.start(1000); }catch(e){ MT.rec = null; }
-  MT.sr = liveSpeech(MT.lang, t => { MT.parts.push({t}); drawTranscript(''); }, i => drawTranscript(i)); MT.sr?.start();
+  const record = MIC_SHARED || !SRClass;
+  if(record){
+    try{ MT.stream = await navigator.mediaDevices.getUserMedia({audio:true}); }catch(e){ $('mst').textContent = 'Microphone permission is needed to record.'; return; }
+    try{ MT.rec = new MediaRecorder(MT.stream); MT.rec.ondataavailable = e => e.data.size && MT.chunks.push(e.data); MT.rec.start(1000); }catch(e){ MT.rec = null; }
+  }
+  MT.sr = mtSpeech(); MT.sr?.start();
   try{ const ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(); an.fftSize = 64; ac.createMediaStreamSource(MT.stream).connect(an); MT.ac = ac; MT.an = an; }catch(e){}
   MT.started = Date.now(); keepAwake(); navigator.vibrate?.(20);
   $('mlang').parentElement.hidden = true;
@@ -881,15 +893,16 @@ async function startMeeting(){
     if(!MT) return;
     const el = MT.elapsed + (MT.paused ? 0 : (Date.now() - MT.started) / 1000);
     $('mtm').textContent = fmtDur(el);
-    $('mst').innerHTML = MT.paused ? '<i class="p"></i> Paused' : '<i></i> Recording' + (MT.sr ? ' · live transcript on' : '');
-    if(MT.an && !MT.paused){ MT.an.getByteFrequencyData(buf); bars.forEach((b,i) => b.style.height = (6 + buf[i % 32] / 255 * 28) + 'px'); } else bars.forEach(b => b.style.height = '6px');
+    $('mst').innerHTML = MT.paused ? '<i class="p"></i> Paused' : MT.srMsg ? '<i class="p"></i> ' + esc(MT.srMsg) : '<i></i> ' + (MT.rec ? 'Recording' : 'Listening') + (MT.sr ? ' · live transcript on' : '');
+    if(!MT.an && !MT.paused && Date.now() - (MT.heard || 0) < 600) bars.forEach(b => b.style.height = (8 + Math.random() * 24) + 'px');
+    else if(MT.an && !MT.paused){ MT.an.getByteFrequencyData(buf); bars.forEach((b,i) => b.style.height = (6 + buf[i % 32] / 255 * 28) + 'px'); } else bars.forEach(b => b.style.height = '6px');
     MT.tick = requestAnimationFrame(loop);
   };
   loop();
 }
 function togglePause(){
   if(!MT.paused){ MT.elapsed += (Date.now() - MT.started) / 1000; MT.paused = true; MT.rec?.state === 'recording' && MT.rec.pause(); MT.sr?.stop(); $('mpause').textContent = 'Resume'; }
-  else { MT.started = Date.now(); MT.paused = false; MT.rec?.state === 'paused' && MT.rec.resume(); MT.sr = liveSpeech(MT.lang, t => { MT.parts.push({t}); drawTranscript(''); }, i => drawTranscript(i)); MT.sr?.start(); $('mpause').textContent = 'Pause'; }
+  else { MT.started = Date.now(); MT.paused = false; MT.rec?.state === 'paused' && MT.rec.resume(); MT.sr = mtSpeech(); MT.sr?.start(); $('mpause').textContent = 'Pause'; }
 }
 function addNote(){
   const row = $('mnote').parentElement;
