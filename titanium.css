@@ -221,3 +221,36 @@ html.nosplash #splash{display:none}
 @keyframes sp-up{from{transform:translateY(40%);opacity:0;filter:blur(6px)}}
 @keyframes sp-fade{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}
+
+/* ---------- interaction layer (fx.js) ---------- */
+@keyframes fx-in{from{opacity:0;transform:translateY(14px) scale(.99)}to{opacity:1;transform:none}}
+main > section:not([hidden]){animation:fx-in .42s cubic-bezier(.2,.8,.2,1) both}
+#list > *{animation:fx-in .45s cubic-bezier(.2,.8,.2,1) both}
+#list > :nth-child(2){animation-delay:.04s}#list > :nth-child(3){animation-delay:.08s}#list > :nth-child(4){animation-delay:.12s}
+#list > :nth-child(5){animation-delay:.16s}#list > :nth-child(6){animation-delay:.2s}#list > :nth-child(n+7){animation-delay:.24s}
+.stats .stat{animation:fx-in .5s cubic-bezier(.2,.8,.2,1) both}
+.stats .stat:nth-child(2){animation-delay:.05s}.stats .stat:nth-child(3){animation-delay:.1s}.stats .stat:nth-child(4){animation-delay:.15s}
+#pipe i,#byev i{transform-origin:left;animation:fx-grow .8s .15s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fx-grow{from{transform:scaleX(0)}}
+.side.open .side-nav > *{animation:fx-side .35s cubic-bezier(.2,.8,.2,1) both}
+.side.open .side-nav > :nth-child(2){animation-delay:.03s}.side.open .side-nav > :nth-child(3){animation-delay:.06s}.side.open .side-nav > :nth-child(4){animation-delay:.09s}
+.side.open .side-nav > :nth-child(5){animation-delay:.12s}.side.open .side-nav > :nth-child(n+6){animation-delay:.15s}
+@keyframes fx-side{from{opacity:0;transform:translateX(-16px)}}
+button,.sw{transition:transform .18s cubic-bezier(.2,.8,.2,1),background-color .2s,box-shadow .2s}
+button:active:not(:disabled),.sw:active{transform:scale(.955)}
+.tabbar .fab:active{transform:scale(.9)}
+.fx-host{position:relative;overflow:hidden;isolation:isolate}
+.fx-rip{position:absolute;border-radius:50%;background:currentColor;opacity:.22;transform:scale(0);pointer-events:none;z-index:-1;animation:fx-rip .6s ease-out forwards}
+.pri .fx-rip{background:#fff;opacity:.35}
+@keyframes fx-rip{to{transform:scale(1);opacity:0}}
+.msg.fx-pop{animation:fx-pop .45s cubic-bezier(.2,1.4,.4,1)}
+.msg.bad.fx-pop{animation:fx-shake .4s}
+@keyframes fx-pop{from{opacity:0;transform:translateY(6px) scale(.96)}}
+@keyframes fx-shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.fx-burst{position:fixed;width:0;height:0;z-index:9999;pointer-events:none}
+.fx-burst b{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:3px;animation:fx-spark .85s cubic-bezier(.15,.7,.3,1) forwards}
+.fx-burst .ring{position:absolute;left:-40px;top:-40px;width:80px;height:80px;border-radius:50%;border:3px solid #ff5b1f;animation:fx-ring .7s ease-out forwards}
+@keyframes fx-spark{0%{transform:translate(0,0) scale(.4) rotate(0)}70%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 30px)) scale(1) rotate(200deg);opacity:0}}
+@keyframes fx-ring{from{transform:scale(.2);opacity:1}to{transform:scale(2.6);opacity:0}}
+.hero .flip:not(.tilting):not(.on) .flip-in{animation:fx-float 6s ease-in-out infinite}
+@keyframes fx-float{50%{translate:0 -5px}}

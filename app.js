@@ -275,7 +275,7 @@ function openFound(p, editable){
   for(const f of ['name','title','org','tel','email','url']) $('f-'+f).value = p[f] || '';
   $('fedit').open = !!editable;
   if(S.event.on && S.event.name) $('s-event').value = S.event.name;
-  refreshFound(); pop($('fcard')); $('found').hidden = false;
+  refreshFound(); pop($('fcard')); $('found').hidden = false; window.fx?.buzz([10,40,10]);
 }
 function refreshFound(){ const p = S.pending; if(!p) return; for(const f of ['name','title','org','tel','email','url']) p[f] = $('f-'+f).value.trim(); paint($('fcard'), p); }
 function handleCode(text){
@@ -1160,7 +1160,7 @@ $('v-keep').addEventListener('click', () => {
   const p = S.viewing; if(!p) return;
   if(S.contacts.some(c => c.name === p.name && c.email === p.email && c.tel === p.tel)){ msg('viewmsg','Already in your Tappio contacts.'); return; }
   const kc = {...p, event: S.event.on ? S.event.name : '', note:'', stage:'New', at:Date.now(), id:uid()};
-  S.contacts.unshift(kc); save(); autoHook(kc);
+  S.contacts.unshift(kc); save(); autoHook(kc); window.fx?.burst();
   msg('viewmsg','Saved. Find it under Contacts in your Tappio.');
 });
 $('v-own').addEventListener('click', () => { history.replaceState(null, '', base()); route(); });
@@ -1206,7 +1206,7 @@ $('sf').addEventListener('submit', e => {
   const c = {...S.pending, event:$('s-event').value.trim(), note:$('s-note').value.trim(), rating:S.pendingRate, stage:'New', at:Date.now(), id:uid()};
   const days = $('s-rem').value;
   if(S.pendingVoice){ c.voice = true; c.voiceText = S.pendingVoiceText || ''; vSet(c.id, S.pendingVoice).catch(() => { c.voice = false; save(); }); }
-  S.contacts.unshift(c); save(); autoHook(c);
+  S.contacts.unshift(c); save(); autoHook(c); window.fx?.burst();
   if(days) setReminder(c, days);
   S.pending = null; $('sf').reset(); resetVoiceRate(); $('found').hidden = true;
   msg('scanmsg', days ? 'Saved. Add the reminder to your calendar when it opens.' : 'Saved to contacts.'); renderList(); renderEvbar();
