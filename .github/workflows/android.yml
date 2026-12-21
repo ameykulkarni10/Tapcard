@@ -1,0 +1,48 @@
+name: Build Android app
+on:
+  workflow_dispatch:
+  push:
+    paths: ['android/**', '.github/workflows/android.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > ks.jks
+            echo "KS_PASS=${{ secrets.UPLOAD_KEYSTORE_PASS }}" >> $GITHUB_ENV
+            echo "KIND=release" >> $GITHUB_ENV
+          else
+            keytool -genkeypair -keystore ks.jks -alias tappio -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass testpass -keypass testpass -dname "CN=Tappio Test"
+            echo "KS_PASS=testpass" >> $GITHUB_ENV
+            echo "KIND=test" >> $GITHUB_ENV
+          fi
+      - name: Build
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease bundleRelease
+      - name: Sign
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/zipalign -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          $BT/apksigner sign --ks ks.jks --ks-key-alias tappio --ks-pass pass:$KS_PASS --key-pass pass:$KS_PASS --out Tappio.apk aligned.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab Tappio.aab
+          jarsigner -keystore ks.jks -storepass $KS_PASS -keypass $KS_PASS Tappio.aab tappio
+          keytool -list -v -keystore ks.jks -storepass $KS_PASS -alias tappio | grep SHA256
+      - name: Publish download
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          TAG="android-$KIND"
+          gh release delete "$TAG" -y --cleanup-tag 2>/dev/null || true
+          FILES="Tappio.apk"; [ "$KIND" = release ] && FILES="Tappio.apk Tappio.aab"
+          gh release create "$TAG" $FILES --title "Tappio Android ($KIND build #${{ github.run_number }})" \
+            --notes "Install Tappio.apk on an Android phone to test." --prerelease
