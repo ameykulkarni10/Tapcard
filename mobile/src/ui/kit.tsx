@@ -57,11 +57,11 @@ export function Screen({ title, sub, children, scroll = true, right, pad = true 
 }
 
 // ---------- buttons ----------
-type BtnProps = { label: string; onPress?: () => void; kind?: 'pri' | 'sec' | 'dark' | 'ghost' | 'danger'; small?: boolean; style?: ViewStyle; disabled?: boolean; icon?: React.ReactNode; flex?: boolean };
-export function Btn({ label, onPress, kind = 'pri', small, style, disabled, icon, flex }: BtnProps){
+type BtnProps = { label: string; onPress?: () => void; kind?: 'pri' | 'sec' | 'dark' | 'ghost' | 'danger'; small?: boolean; style?: ViewStyle; disabled?: boolean; icon?: React.ReactNode; flex?: boolean; color?: string };
+export function Btn({ label, onPress, kind = 'pri', small, style, disabled, icon, flex, color }: BtnProps){
   const c = useColors();
   const bg = kind === 'pri' ? c.or : kind === 'dark' ? c.dark : kind === 'danger' ? 'transparent' : kind === 'ghost' ? 'transparent' : c.surf;
-  const fg = kind === 'pri' || kind === 'dark' ? '#fff' : kind === 'danger' ? c.danger : c.ink;
+  const fg = color || (kind === 'pri' || kind === 'dark' ? '#fff' : kind === 'danger' ? c.danger : c.ink);
   return <Pressable disabled={disabled} accessibilityRole="button" onPress={() => { tap(); onPress?.(); }}
     style={({ pressed }) => [st.btn, small && st.btnS, flex && {flex: 1}, {backgroundColor: bg, borderColor: kind === 'sec' ? c.line : kind === 'danger' ? c.danger + '55' : bg, opacity: disabled ? .45 : 1, transform: [{scale: pressed ? .96 : 1}]}, style]}>
     {icon}

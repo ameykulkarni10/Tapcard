@@ -14,7 +14,7 @@ export type Summary = { title?: string; summary: string; points: string[]; actio
 export type Contact = {
   id: string; at: number; name?: string; title?: string; org?: string; tel?: string; wa?: string; email?: string; url?: string; li?: string; ig?: string; x?: string; adr?: string; bio?: string;
   na?: string; ta?: string; oa?: string; event?: string; note?: string; rating?: Rating; stage?: string; src?: string; badge?: string; check?: boolean;
-  remindAt?: number; remindSet?: number; followedAt?: number; voice?: boolean; voiceText?: string; meetings?: Meeting[]; log?: LogEntry[];
+  remindAt?: number; remindSet?: number; style?: string; followedAt?: number; voice?: boolean; voiceText?: string; meetings?: Meeting[]; log?: LogEntry[];
 };
 
 // Fields carried in a card link (short keys keep the QR small)
@@ -37,6 +37,25 @@ export const THEMES: Theme[] = [
   ['ocean','Ocean','#10a0a8','#073a52','#ffffff','#d4f5f1','#0b5c78'],
   ['burgundy','Burgundy','#7a1a30','#26050d','#ffffff','#efcfa0','#6a1428'],
 ];
+// Playful designs: flat colour, big display type and an illustration.
+export type Fun = { label: string; bg: string; ink: string; sub: string; accent: string; font: 'sans' | 'serif'; deco: string };
+export const FUN: Record<string, Fun> = {
+  sunny:   {label: 'Sunny',   bg: '#f6d466', ink: '#141414', sub: '#3d3a2c', accent: '#ff6a2b', font: 'sans',  deco: 'blobs'},
+  bloom:   {label: 'Bloom',   bg: '#d4552d', ink: '#fff6ec', sub: '#ffd9c4', accent: '#f5b930', font: 'serif', deco: 'flower'},
+  kelp:    {label: 'Kelp',    bg: '#1f5a40', ink: '#9be3b5', sub: '#cfeedd', accent: '#9be3b5', font: 'sans',  deco: 'waves'},
+  atelier: {label: 'Atelier', bg: '#0d0d0d', ink: '#f4efe6', sub: '#a9a49b', accent: '#c9a45b', font: 'serif', deco: 'letter'},
+  arc:     {label: 'Arc',     bg: '#f1eee6', ink: '#111111', sub: '#5a5750', accent: '#111111', font: 'sans',  deco: 'arcs'},
+  volt:    {label: 'Volt',    bg: '#0f0f0f', ink: '#c9f24d', sub: '#b8b8b8', accent: '#c9f24d', font: 'sans',  deco: 'burst'},
+  juno:    {label: 'Juno',    bg: '#b9a7f7', ink: '#2a1a6e', sub: '#3d2f80', accent: '#5b3fe0', font: 'serif', deco: 'shapes'},
+  saffron: {label: 'Saffron', bg: '#f2a93b', ink: '#2a1606', sub: '#5b3510', accent: '#fff4dc', font: 'serif', deco: 'sun'},
+  marlowe: {label: 'Marlowe', bg: '#f7a6c8', ink: '#5a0f35', sub: '#7d2a52', accent: '#b0124f', font: 'serif', deco: 'zigzag'},
+  field:   {label: 'Field',   bg: '#2f4fd8', ink: '#ffffff', sub: '#d3dcff', accent: '#ffffff', font: 'sans',  deco: 'dots'},
+};
+export const funOf = (p: Partial<Card>) => (p.t && FUN[p.t]) || null;
+// A stable playful design for a lead's card, picked from its id
+export const leadStyle = (c: {id: string; style?: string}) => { if(c.style && (FUN[c.style] || THEMES.some(t => t[0] === c.style))) return c.style; const k = Object.keys(FUN); let h = 0; for(const ch of c.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return k[h % k.length]; };
+export const leadCard = (c: Contact): Partial<Card> => ({name: c.name, title: c.title, org: c.org, tel: c.tel, email: c.email, url: c.url, t: leadStyle(c)});
+
 const HEX = /^#[0-9a-f]{6}$/i;
 export const isCustom = (p: Card) => p.t === 'custom' && HEX.test(p.c1 || '') && HEX.test(p.c2 || '');
 const lum = (h: string) => { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
@@ -46,6 +65,7 @@ export function themeOf(p: Card): Theme {
     const c1 = p.c1!, c2 = p.c2!, light = lum(mix(c1, c2, .5)) > .42;
     return ['custom', 'Custom', c1, c2, light ? '#141816' : '#ffffff', light ? mix(c1, '#000000', .55) : mix(c1, '#ffffff', .72), light ? mix(c1, '#000000', .35) : c1];
   }
+  const f = funOf(p); if(f) return [p.t!, f.label, f.bg, f.bg, f.ink, f.sub, f.accent];
   return THEMES.find(t => t[0] === p.t) || THEMES[0];
 }
 

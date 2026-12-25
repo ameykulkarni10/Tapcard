@@ -7,7 +7,7 @@ import { kv } from './kv';
 export const KEY = 'tapcard';
 export type EventMode = { name: string; on: boolean; goal?: number };
 export type Hook = { url: string; auto: boolean };
-export type Prefs = { lang: string; mode: 'auto' | 'light' | 'dark'; lock?: { salt: string; hash: string; bio?: boolean } };
+export type Prefs = { lang: string; mode: 'auto' | 'light' | 'dark'; onboarded?: boolean; lock?: { salt: string; hash: string; bio?: boolean } };
 type Data = { cards: Card[]; active: number; contacts: Contact[]; event: EventMode; templates: Template[]; hook: Hook; prefs: Prefs };
 
 function load(): Data {
@@ -25,7 +25,7 @@ function load(): Data {
       if(o.prefs) d.prefs = {...d.prefs, ...o.prefs};
     }
   }catch(e){}
-  if(!d.cards.length) d.cards = [{id: uid(), label: 'Work', t: 'titanium'}];
+  if(!d.cards.length) d.cards = [{id: uid(), label: 'Work', t: 'sunny'}];
   if(d.active >= d.cards.length) d.active = 0;
   return d;
 }

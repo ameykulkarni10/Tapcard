@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../lib/store';
-import { Card, THEMES } from '../lib/core';
+import { Card, FUN, THEMES } from '../lib/core';
 import { Btn, Chip, Field, Label, P, Row, Screen, tap, useToast } from '../ui/kit';
 import { CardFace } from '../ui/CardView';
 import { F, useColors } from '../ui/theme';
@@ -26,7 +26,16 @@ export default function Edit(){
     <CardFace p={card} lang={lang} />
     {!!(card.na || card.ta || card.oa) && <Row style={{marginTop: 10, justifyContent: 'center'}}><Chip label="English" on={lang === 'en'} onPress={() => setLang('en')} /><Chip label="عربي" on={lang === 'ar'} onPress={() => setLang('ar')} /></Row>}
 
-    <Label>Design</Label>
+    <Label>Playful designs</Label>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap: 10, paddingRight: 10}}>
+      {Object.entries(FUN).map(([id, f]) => <Pressable key={id} onPress={() => { tap(); saveCard({t: id}); }} style={{width: 110}}>
+        <View style={{borderRadius: 16, borderWidth: 3, borderColor: card.t === id ? c.or : 'transparent', padding: 2}}>
+          <CardFace p={{...card, t: id, logo: undefined}} compact />
+        </View>
+        <Text style={{fontFamily: F.sb, fontSize: 12, color: c.ink, textAlign: 'center', marginTop: 4}}>{f.label}</Text>
+      </Pressable>)}
+    </ScrollView>
+    <Label>Classic designs</Label>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap: 10, paddingRight: 10}}>
       {THEMES.map(t => <Pressable key={t[0]} onPress={() => { tap(); saveCard({t: t[0]}); }} style={{width: 110}}>
         <View style={{borderRadius: 16, borderWidth: 3, borderColor: card.t === t[0] ? c.or : 'transparent', padding: 2}}>
