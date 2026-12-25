@@ -7,7 +7,11 @@ import { useApp } from '../lib/store';
 import { cardLink, dayStart, hasProfile, vcard } from '../lib/core';
 import { shareFile, safeName, shareText } from '../lib/files';
 import { Btn, Chip, H, P, Panel, Row, Screen, tap, useToast } from '../ui/kit';
-import { FlipCard } from '../ui/CardView';
+import { CardStage } from '../ui/cards/Stage';
+import { ShowMode } from '../ui/cards/ShowMode';
+import { Card } from '../lib/core';
+import { Animated } from 'react-native';
+import { useEffect, useRef } from 'react';
 import { CardsView } from '../ui/CardsView';
 import { MeetBanner } from '../ui/MeetBanner';
 import { F, useColors } from '../ui/theme';
@@ -18,21 +22,22 @@ const ICON = {
   qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18h2v2M18 18h2v2',
   contact: 'M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19 8v6M16 11h6',
   edit: 'M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4',
+  show: 'M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0z',
 };
 
 export default function Home(){
   const c = useColors(), toast = useToast();
   const cards = useApp(s => s.cards), active = useApp(s => s.active), setActive = useApp(s => s.setActive), contacts = useApp(s => s.contacts), ev = useApp(s => s.event);
   const p = cards[active] || cards[0];
-  const [back, setBack] = useState(false), [flipSig, setFlipSig] = useState(0), [tab, setTab] = useState<'me' | 'cards'>('me');
+  const [back, setBack] = useState(false), [flipSig, setFlipSig] = useState(0), [tab, setTab] = useState<'me' | 'cards'>('me'), [show, setShow] = useState<Card | null>(null);
   const first = (p.name || '').split(' ')[0];
   const today = contacts.filter(k => k.at >= dayStart()).length, hot = contacts.filter(k => k.rating === 'hot').length;
   const due = contacts.filter(k => k.remindAt && k.remindAt <= Date.now() + 864e5 && !(k.followedAt && k.followedAt >= (k.remindSet || 0))).length;
   const need = () => { if(hasProfile(p)) return true; toast('Add your details first'); router.navigate('/edit'); return false; };
   const actions: [keyof typeof ICON, string, () => void][] = [
     ['share', 'Share link', () => need() && shareText((p.name ? p.name + (p.title ? ', ' + p.title : '') + '\n' : '') + cardLink(p), 'My card')],
-    ['qr', back ? 'Show card' : 'Show QR', () => setFlipSig(n => n + 1)],
-    ['contact', 'Contact file', () => need() && shareFile(safeName(p.name) + '.vcf', vcard(p), 'text/vcard', 'Save contact')],
+    ['qr', back ? 'Show card' : 'Flip to QR', () => setFlipSig(n => n + 1)],
+    ['show', 'Show mode', () => need() && setShow(p)],
     ['edit', 'Edit card', () => router.navigate('/edit')],
   ];
   const seg = <View style={[s.seg, {backgroundColor: c.surf, borderColor: c.line}]}>
@@ -44,10 +49,12 @@ export default function Home(){
     {seg}
     <Text style={{fontFamily: F.m, fontSize: 15, color: c.mute}}>{greet()}</Text>
     <Text style={{fontFamily: F.xb, fontSize: 32, letterSpacing: -1.4, color: c.ink, marginBottom: 16}}>{first || 'Welcome'}<Text style={{color: c.or}}>.</Text></Text>
-    {cards.length > 1 && <Row wrap style={{marginBottom: 14}}>{cards.map((k, i) => <Chip key={k.id} label={k.label || 'Card ' + (i + 1)} on={i === active} onPress={() => setActive(i)} />)}</Row>}
 
-    <FlipCard key={p.id} p={p} onFlip={setBack} flipSignal={flipSig} />
-    <Text style={{fontFamily: F.m, fontSize: 12, color: c.mute, textAlign: 'center', marginTop: 16}}>{back ? 'Let them scan this. No app needed.' : 'Tap to flip · drag to tilt'}</Text>
+    <CardStage cards={cards} index={active} onIndex={setActive} onFlip={setBack} flipSignal={flipSig}
+      onShare={k => hasProfile(k) ? shareText((k.name ? k.name + (k.title ? ', ' + k.title : '') + '\n' : '') + cardLink(k), 'My card') : need()}
+      onShow={k => hasProfile(k) ? setShow(k) : need()} />
+    <Tips back={back} many={cards.length > 1} />
+    <ShowMode p={show} onClose={() => setShow(null)} />
 
     {!hasProfile(p) && <Panel style={{marginTop: 16, backgroundColor: c.orSoft, borderColor: c.or + '44'}}>
       <H style={{fontSize: 18}}>Set up your card</H>
@@ -86,3 +93,12 @@ const s = StyleSheet.create({
   actI: {width: 58, height: 58, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center'},
   today: {borderRadius: 24, padding: 18, marginTop: 22},
 });
+
+// Rotating gesture tips under the card
+function Tips({ back, many }: { back: boolean; many: boolean }){
+  const c = useColors();
+  const tips = back ? ['Let them scan this. No app needed.'] : ['Tap to flip to your QR code', 'Tilt your phone to catch the light', 'Flick the card up to share it', 'Hold the card for show mode', 'Double-tap for a surprise', ...(many ? ['Swipe for your other cards'] : [])];
+  const [i, setI] = useState(0); const a = useRef(new Animated.Value(1)).current;
+  useEffect(() => { setI(0); if(tips.length < 2) return; const t = setInterval(() => Animated.timing(a, {toValue: 0, duration: 200, useNativeDriver: true}).start(() => { setI(n => (n + 1) % tips.length); Animated.timing(a, {toValue: 1, duration: 250, useNativeDriver: true}).start(); }), 3200); return () => clearInterval(t); }, [back, many]);
+  return <Animated.Text style={{fontFamily: F.sb, fontSize: 13, color: c.mute, textAlign: 'center', marginTop: 18, opacity: a}}>{tips[i % tips.length]}</Animated.Text>;
+}

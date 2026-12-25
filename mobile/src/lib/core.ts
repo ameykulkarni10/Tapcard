@@ -37,37 +37,110 @@ export const THEMES: Theme[] = [
   ['ocean','Ocean','#10a0a8','#073a52','#ffffff','#d4f5f1','#0b5c78'],
   ['burgundy','Burgundy','#7a1a30','#26050d','#ffffff','#efcfa0','#6a1428'],
 ];
-// Playful designs: flat colour, big display type and an illustration.
-export type Fun = { label: string; bg: string; ink: string; sub: string; accent: string; font: 'sans' | 'serif'; deco: string };
-export const FUN: Record<string, Fun> = {
-  sunny:   {label: 'Sunny',   bg: '#f6d466', ink: '#141414', sub: '#3d3a2c', accent: '#ff6a2b', font: 'sans',  deco: 'blobs'},
-  bloom:   {label: 'Bloom',   bg: '#d4552d', ink: '#fff6ec', sub: '#ffd9c4', accent: '#f5b930', font: 'serif', deco: 'flower'},
-  kelp:    {label: 'Kelp',    bg: '#1f5a40', ink: '#9be3b5', sub: '#cfeedd', accent: '#9be3b5', font: 'sans',  deco: 'waves'},
-  atelier: {label: 'Atelier', bg: '#0d0d0d', ink: '#f4efe6', sub: '#a9a49b', accent: '#c9a45b', font: 'serif', deco: 'letter'},
-  arc:     {label: 'Arc',     bg: '#f1eee6', ink: '#111111', sub: '#5a5750', accent: '#111111', font: 'sans',  deco: 'arcs'},
-  volt:    {label: 'Volt',    bg: '#0f0f0f', ink: '#c9f24d', sub: '#b8b8b8', accent: '#c9f24d', font: 'sans',  deco: 'burst'},
-  juno:    {label: 'Juno',    bg: '#b9a7f7', ink: '#2a1a6e', sub: '#3d2f80', accent: '#5b3fe0', font: 'serif', deco: 'shapes'},
-  saffron: {label: 'Saffron', bg: '#f2a93b', ink: '#2a1606', sub: '#5b3510', accent: '#fff4dc', font: 'serif', deco: 'sun'},
-  marlowe: {label: 'Marlowe', bg: '#f7a6c8', ink: '#5a0f35', sub: '#7d2a52', accent: '#b0124f', font: 'serif', deco: 'zigzag'},
-  field:   {label: 'Field',   bg: '#2f4fd8', ink: '#ffffff', sub: '#d3dcff', accent: '#ffffff', font: 'sans',  deco: 'dots'},
+// Card designs. Each one combines an animated art style (motif) with a palette, a typeface and a layout.
+// [id, label, collection, motif, bg, ink, sub, accent, a2, a3, font, layout, foil?]
+export type Fun = { id: string; label: string; cat: string; motif: string; bg: string; ink: string; sub: string; accent: string; a2: string; a3: string; font: 'sans' | 'serif' | 'inter'; layout: 'bold' | 'classic' | 'brutal'; foil?: boolean };
+const D: [string, string, string, string, string, string, string, string, string, string, Fun['font'], Fun['layout'], boolean?][] = [
+  // Playful
+  ['sunny','Sunny','Playful','blobs','#f6d466','#141414','#3d3a2c','#ff6a2b','#3a6ff7','#9be15d','sans','bold'],
+  ['mint','Mint pals','Playful','blobs','#bfeedd','#0f3d2e','#2c5b4a','#ff7aa8','#6a5cff','#ffd23f','sans','bold'],
+  ['grape','Grape','Playful','blobs','#7b5cff','#ffffff','#e3dcff','#ffcf3f','#ff6aa6','#44e0b0','sans','bold'],
+  ['peach','Peach','Playful','blobs','#ffc8a8','#3b1d10','#6b3a24','#2f6bff','#ff4d6d','#ffe14d','serif','bold'],
+  ['gberry','Gummy berry','Playful','gummy','#ff5fa2','#ffffff','#ffe1ef','#ff9ccb','#ffd1e6','#c2185b','sans','bold'],
+  ['glime','Gummy lime','Playful','gummy','#b6ff5c','#14320a','#2e5a1a','#7be02d','#e6ffc7','#3c8c12','sans','bold'],
+  ['gsky','Gummy sky','Playful','gummy','#5cc8ff','#06223a','#13456b','#9fe1ff','#e3f6ff','#1b6fb3','sans','bold'],
+  ['volt','Volt','Playful','burst','#0f0f0f','#c9f24d','#b8b8b8','#c9f24d','#0f0f0f','#ffffff','sans','bold'],
+  ['pop','Pop','Playful','burst','#ff3d7f','#ffffff','#ffe1ec','#ffe14d','#ff3d7f','#111111','sans','bold'],
+  ['electric','Electric','Playful','burst','#2b2bff','#ffffff','#d6d6ff','#ff5bd6','#2b2bff','#ffffff','sans','bold'],
+  ['citrus','Citrus','Playful','burst','#ffe14d','#111111','#3b3510','#ff6a2b','#ffe14d','#111111','sans','bold'],
+  ['memphis','Memphis','Playful','zigzag','#fff6d6','#111111','#4a4535','#ff5bd6','#2bd1ff','#ffd23f','sans','bold'],
+  ['marlowe','Marlowe','Playful','zigzag','#f7a6c8','#5a0f35','#7d2a52','#b0124f','#5a0f35','#ffffff','serif','bold'],
+  ['juno','Juno','Playful','shapes','#b9a7f7','#2a1a6e','#3d2f80','#5b3fe0','#2a1a6e','#ffffff','serif','bold'],
+  // Holo & Glass
+  ['aurora','Aurora','Holo & Glass','orbs','#0b0b2a','#ffffff','#c9c9ff','#ff5bd6','#3de0ff','#7a5cff','inter','classic',true],
+  ['prism','Prism','Holo & Glass','orbs','#f3f0ff','#141414','#4a4560','#ffb3e6','#a0e7ff','#c9b6ff','inter','classic',true],
+  ['lava','Lava','Holo & Glass','orbs','#1a0505','#ffffff','#ffd2c2','#ff4d12','#ffb000','#ff2d6b','inter','classic',true],
+  ['northern','Northern lights','Holo & Glass','orbs','#04131a','#ffffff','#c2f5ea','#2affc6','#3d8bff','#b44dff','inter','classic',true],
+  ['glass','Sunset glass','Holo & Glass','glass','#ff7a3d','#ffffff','#fff0e6','#7a2cff','#ff3d7f','#ffd23f','inter','classic'],
+  ['oglass','Ocean glass','Holo & Glass','glass','#00c2ff','#ffffff','#e3f7ff','#0047ff','#00ffd5','#7a5cff','inter','classic'],
+  ['fglass','Forest glass','Holo & Glass','glass','#2ecc71','#ffffff','#e6fff0','#0b6e4f','#c8ff5c','#00a3a3','inter','classic'],
+  ['rglass','Rose glass','Holo & Glass','glass','#ff9a9e','#ffffff','#fff0f3','#a18cd1','#fbc2eb','#ff6a88','inter','classic'],
+  // Luxe
+  ['noir','Noir','Luxe','deco','#0d0d0d','#f4efe6','#a9a49b','#c9a45b','#7d6633','#f4efe6','serif','classic',true],
+  ['edeco','Emerald deco','Luxe','deco','#0f3b2e','#f4ecd8','#b9c7b8','#d4b26a','#8a7440','#f4ecd8','serif','classic',true],
+  ['ndeco','Navy deco','Luxe','deco','#0d1b3d','#f1ebdd','#aeb8cf','#d4b26a','#8a7440','#f1ebdd','serif','classic',true],
+  ['bdeco','Burgundy deco','Luxe','deco','#3d0c1a','#f6e7d0','#d9b8a8','#e8c37a','#9a7a3e','#f6e7d0','serif','classic',true],
+  ['titanium','Titanium','Luxe','metal','#e4e6ea','#151515','#4a4c50','#ff5b1f','#a6a9b0','#f8f9fb','inter','classic'],
+  ['graphite','Graphite','Luxe','metal','#3a3d40','#ffffff','#c8ccd0','#c8f15a','#121415','#6a6e72','inter','classic'],
+  ['gold','Gold','Luxe','metal','#f3d98a','#2a1d05','#5c4512','#7a4b00','#b88a2c','#fff4cf','serif','classic',true],
+  ['rosegold','Rose gold','Luxe','metal','#f1c7b9','#3a1e19','#6b3d34','#8c3f33','#b9766a','#ffe8df','serif','classic'],
+  ['chrome','Chrome blue','Luxe','metal','#cfd9e6','#0d1b2a','#3a4d66','#1f6fff','#6f86a6','#f5f8fc','inter','classic'],
+  // Retro
+  ['seventies','70s stripes','Retro','stripes','#fff1db','#3a2212','#6b4a30','#e8541f','#f5a623','#8c3b12','serif','bold'],
+  ['rteal','Retro teal','Retro','stripes','#0f4c5c','#fff3e0','#cfe3e6','#e36414','#fb8b24','#9a031e','serif','bold'],
+  ['rsun','Retro sunset','Retro','stripes','#2a1740','#ffe3b3','#d9c3e6','#ff5e5b','#ffb347','#ff2e93','sans','bold'],
+  ['lilac','Y2K lilac','Retro','checker','#cdb4ff','#2a1a6e','#3d2f80','#ffffff','#ff7ad9','#2a1a6e','sans','bold'],
+  ['race','Race day','Retro','checker','#111111','#ffffff','#bdbdbd','#ffffff','#ff3b30','#ffffff','sans','bold'],
+  ['mintcheck','Mint check','Retro','checker','#c8f5e1','#0b3d2c','#2c6b55','#ffffff','#ff6a2b','#0b3d2c','serif','bold'],
+  ['glitch','Glitch','Retro','glitch','#0a0a0a','#ffffff','#9a9a9a','#ff2d55','#00e5ff','#ffffff','sans','bold'],
+  ['glitchl','Glitch light','Retro','glitch','#f2f2f2','#111111','#555555','#ff2d55','#00b7ff','#111111','sans','bold'],
+  ['arcade','Arcade','Retro','glitch','#1b0f3b','#fdf16b','#c6b8ff','#ff3cac','#2bd2ff','#fdf16b','sans','bold'],
+  // Nature
+  ['kelp','Kelp','Nature','waves','#1f5a40','#9be3b5','#cfeedd','#9be3b5','#2f7a58','#cfeedd','sans','bold'],
+  ['lagoon','Lagoon','Nature','waves','#0e7c86','#e6fffb','#bff3ee','#ffd166','#7fe0d6','#e6fffb','sans','bold'],
+  ['tide','Midnight tide','Nature','waves','#0b1e3f','#8fd3ff','#c5e6ff','#8fd3ff','#2a4a80','#c5e6ff','serif','bold'],
+  ['dune','Dune','Nature','waves','#efe3cf','#3c2f1e','#6e5b40','#c9864a','#d9c3a0','#3c2f1e','serif','bold'],
+  ['bloom','Bloom','Nature','flower','#d4552d','#fff6ec','#ffd9c4','#f5b930','#f5e6d3','#fff6ec','serif','bold'],
+  ['daisy','Daisy','Nature','flower','#2f5d50','#fff8e7','#cfe5dc','#ffd23f','#e9f1ea','#ffffff','serif','bold'],
+  ['sakura','Sakura','Nature','flower','#fbe3ea','#6a1b3a','#94506b','#ff7aa8','#ffffff','#ffd1df','serif','bold'],
+  ['marigold','Marigold','Nature','flower','#ffb238','#3a1d00','#6b3d0a','#e8541f','#fff1d6','#fff6e5','serif','bold'],
+  ['saffron','Saffron','Nature','sun','#f2a93b','#2a1606','#5b3510','#fff4dc','#f2a93b','#c96a12','serif','bold'],
+  ['solstice','Solstice','Nature','sun','#1b1b3a','#ffd36e','#c9c3e6','#ffd36e','#1b1b3a','#ff9f43','serif','bold'],
+  ['desert','Desert sun','Nature','sun','#e9c9a0','#4a2a12','#7a5232','#d9542b','#e9c9a0','#f6e3c6','serif','bold'],
+  ['topo','Topo olive','Nature','topo','#5b6b3a','#f4efe1','#d8dcc4','#e8d27a','#f4efe1','#46542b','inter','classic'],
+  ['clay','Topo clay','Nature','topo','#c98a5e','#2b170a','#5a3720','#2b170a','#2b170a','#a86c43','inter','classic'],
+  ['stone','Topo stone','Nature','topo','#e5e1d8','#2c2a26','#6a665e','#d9542b','#2c2a26','#cfc9bc','inter','classic'],
+  ['starry','Starry night','Nature','stars','#0d1440','#ffe9a8','#c3c9f0','#ffe9a8','#6f7bd9','#ffffff','serif','classic'],
+  ['dreamy','Dreamy','Nature','stars','#2a1b4d','#f7d6ff','#cdbbe6','#ffb3e6','#8f7bd9','#ffffff','serif','classic'],
+  ['cosmos','Cosmos','Nature','stars','#000000','#ffffff','#a9b4c2','#8fd3ff','#3d4a5c','#ffffff','inter','classic'],
+  // Bold
+  ['byellow','Brutal yellow','Bold','brutal','#ffe600','#000000','#222222','#000000','#ff5b1f','#ffffff','sans','brutal'],
+  ['bblue','Brutal blue','Bold','brutal','#4d7cff','#000000','#0e1a40','#000000','#ffe600','#ffffff','sans','brutal'],
+  ['bpink','Brutal pink','Bold','brutal','#ff90e8','#000000','#2a0a26','#000000','#23f0c7','#ffffff','sans','brutal'],
+  ['typemono','Type mono','Bold','letter','#111111','#ffffff','#9a9a9a','#ff5b1f','#ffffff','#ffffff','sans','bold'],
+  ['typered','Type red','Bold','letter','#e63b2e','#ffffff','#ffd5d0','#111111','#ffffff','#ffffff','sans','bold'],
+  ['typecream','Type cream','Bold','letter','#f1eadb','#1a1a1a','#5c5649','#1a1a1a','#1a1a1a','#1a1a1a','serif','bold'],
+  ['bauhaus','Bauhaus','Bold','bauhaus','#f4efe4','#111111','#4d4a44','#e63b2e','#1f4fd8','#f5b930','sans','bold'],
+  ['bauhausn','Bauhaus night','Bold','bauhaus','#16161a','#f4efe4','#a9a59c','#e63b2e','#3d6bff','#f5b930','sans','bold'],
+  // Minimal
+  ['arc','Arc','Minimal','arcs','#f1eee6','#111111','#5a5750','#111111','#111111','#ff5b1f','sans','bold'],
+  ['rainbow','Rainbow arch','Minimal','arcs','#fff1db','#3a2212','#6b4a30','#e8541f','#f5a623','#7a9e7e','serif','bold'],
+  ['tarch','Terracotta arch','Minimal','arcs','#c8664a','#fff4ea','#ffd9c7','#fff4ea','#f2b38f','#7a2e1a','serif','bold'],
+  ['dusk','Dusk arch','Minimal','arcs','#2a2140','#ffd7a8','#cbbfe0','#ffd7a8','#ff8a65','#8f7bd9','serif','bold'],
+  ['field','Field','Minimal','dots','#2f4fd8','#ffffff','#d3dcff','#ffffff','#ffffff','#ffffff','sans','bold'],
+  ['halftone','Halftone','Minimal','dots','#ff5a3c','#ffffff','#ffe0d9','#ffffff','#ffffff','#ffffff','sans','bold'],
+  ['monodots','Mono dots','Minimal','dots','#f5f5f0','#111111','#5a5a55','#111111','#111111','#111111','inter','bold'],
+  ['terrazzo','Terrazzo','Minimal','terrazzo','#f3ece2','#2a2622','#6b645b','#e8541f','#3a6ff7','#2fb36d','serif','classic'],
+  ['tnight','Terrazzo night','Minimal','terrazzo','#1f1f24','#f3ece2','#a9a49b','#ff8a65','#8fd3ff','#c9f24d','serif','classic'],
+];
+export const FUN: Record<string, Fun> = Object.fromEntries(D.map(([id, label, cat, motif, bg, ink, sub, accent, a2, a3, font, layout, foil]) => [id, {id, label, cat, motif, bg, ink, sub, accent, a2, a3, font, layout, foil}]));
+export const COLLECTIONS = ['Playful', 'Holo & Glass', 'Luxe', 'Retro', 'Nature', 'Bold', 'Minimal'];
+// Older design names, kept so cards made earlier still show well
+const LEGACY: Record<string, string> = {holo: 'aurora', navy: 'ndeco', emerald: 'edeco', onyx: 'noir', pearl: 'arc', sapphire: 'oglass', rose: 'rosegold', sunset: 'rglass', burgundy: 'bdeco', ocean: 'lagoon', atelier: 'noir'};
+export const funOf = (p: Partial<Card>): Fun => {
+  if(isCustom(p)) return {...FUN.glass, id: 'custom', label: 'Your colours', bg: p.c1!, a2: p.c2!, accent: p.c2!, a3: mix(p.c1!, '#ffffff', .4), ink: lum(mix(p.c1!, p.c2!, .5)) > .45 ? '#141414' : '#ffffff', sub: lum(mix(p.c1!, p.c2!, .5)) > .45 ? '#333333' : '#f1f1f1'};
+  const t = p.t && (FUN[p.t] ? p.t : LEGACY[p.t]);
+  return (t && FUN[t]) || FUN.sunny;
 };
-export const funOf = (p: Partial<Card>) => (p.t && FUN[p.t]) || null;
 // A stable playful design for a lead's card, picked from its id
-export const leadStyle = (c: {id: string; style?: string}) => { if(c.style && (FUN[c.style] || THEMES.some(t => t[0] === c.style))) return c.style; const k = Object.keys(FUN); let h = 0; for(const ch of c.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return k[h % k.length]; };
+export const leadStyle = (c: {id: string; style?: string}) => { if(c.style && (FUN[c.style] || THEMES.some(t => t[0] === c.style))) return c.style; const k = Object.keys(FUN).filter(x => FUN[x].layout !== 'classic'); let h = 0; for(const ch of c.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return k[h % k.length]; };
 export const leadCard = (c: Contact): Partial<Card> => ({name: c.name, title: c.title, org: c.org, tel: c.tel, email: c.email, url: c.url, t: leadStyle(c)});
 
 const HEX = /^#[0-9a-f]{6}$/i;
-export const isCustom = (p: Card) => p.t === 'custom' && HEX.test(p.c1 || '') && HEX.test(p.c2 || '');
+export const isCustom = (p: Partial<Card>) => p.t === 'custom' && HEX.test(p.c1 || '') && HEX.test(p.c2 || '');
 const lum = (h: string) => { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
 export const mix = (a: string, b: string, t: number) => '#' + [0, 1, 2].map(i => { const x = parseInt(a.slice(1 + 2 * i, 3 + 2 * i), 16), y = parseInt(b.slice(1 + 2 * i, 3 + 2 * i), 16); return Math.round(x + (y - x) * t).toString(16).padStart(2, '0'); }).join('');
-export function themeOf(p: Card): Theme {
-  if(isCustom(p)){
-    const c1 = p.c1!, c2 = p.c2!, light = lum(mix(c1, c2, .5)) > .42;
-    return ['custom', 'Custom', c1, c2, light ? '#141816' : '#ffffff', light ? mix(c1, '#000000', .55) : mix(c1, '#ffffff', .72), light ? mix(c1, '#000000', .35) : c1];
-  }
-  const f = funOf(p); if(f) return [p.t!, f.label, f.bg, f.bg, f.ink, f.sub, f.accent];
-  return THEMES.find(t => t[0] === p.t) || THEMES[0];
-}
+export function themeOf(p: Card): Theme { const f = funOf(p); return [f.id, f.label, f.bg, f.a2, f.ink, f.sub, f.accent]; }
 
 export const STAGES = ['New','Contacted','Meeting','Proposal','Won','Lost'];
 export const RATE: Record<'hot'|'warm'|'cold', [string, string]> = {hot:['Hot','#d9480f'], warm:['Warm','#f59f00'], cold:['Cold','#4c6ef5']};

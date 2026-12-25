@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../lib/store';
-import { Card, FUN, THEMES } from '../lib/core';
+import { Card, COLLECTIONS, FUN, funOf } from '../lib/core';
 import { Btn, Chip, Field, Label, P, Row, Screen, tap, useToast } from '../ui/kit';
 import { CardFace } from '../ui/CardView';
 import { F, useColors } from '../ui/theme';
@@ -13,6 +13,7 @@ export default function Edit(){
   const c = useColors(), toast = useToast();
   const card = useApp(s => s.cards[s.active]), saveCard = useApp(s => s.saveCard), cards = useApp(s => s.cards), addCard = useApp(s => s.addCard), removeCard = useApp(s => s.removeCard);
   const [lang, setLang] = useState<'en' | 'ar'>('en');
+  const [col, setCol] = useState(funOf(card).cat || 'Playful');
   const set = (k: keyof Card) => (v: string) => saveCard({[k]: v});
   const pickLogo = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: .6, base64: true});
@@ -23,27 +24,22 @@ export default function Edit(){
   };
   const f = (k: keyof Card, label: string, extra: any = {}) => <Field label={label} value={(card as any)[k] || ''} onChangeText={set(k)} {...extra} />;
   return <Screen title="Edit card" sub="Changes save automatically">
-    <CardFace p={card} lang={lang} />
+    <CardFace p={card} lang={lang} live />
     {!!(card.na || card.ta || card.oa) && <Row style={{marginTop: 10, justifyContent: 'center'}}><Chip label="English" on={lang === 'en'} onPress={() => setLang('en')} /><Chip label="عربي" on={lang === 'ar'} onPress={() => setLang('ar')} /></Row>}
 
-    <Label>Playful designs</Label>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap: 10, paddingRight: 10}}>
-      {Object.entries(FUN).map(([id, f]) => <Pressable key={id} onPress={() => { tap(); saveCard({t: id}); }} style={{width: 110}}>
-        <View style={{borderRadius: 16, borderWidth: 3, borderColor: card.t === id ? c.or : 'transparent', padding: 2}}>
-          <CardFace p={{...card, t: id, logo: undefined}} compact />
-        </View>
-        <Text style={{fontFamily: F.sb, fontSize: 12, color: c.ink, textAlign: 'center', marginTop: 4}}>{f.label}</Text>
-      </Pressable>)}
+    <Label>Design · {Object.keys(FUN).length} to choose from</Label>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap: 8, paddingRight: 10, marginBottom: 12}}>
+      {COLLECTIONS.map(k => <Chip key={k} label={k} on={col === k} onPress={() => setCol(k)} />)}
     </ScrollView>
-    <Label>Classic designs</Label>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap: 10, paddingRight: 10}}>
-      {THEMES.map(t => <Pressable key={t[0]} onPress={() => { tap(); saveCard({t: t[0]}); }} style={{width: 110}}>
-        <View style={{borderRadius: 16, borderWidth: 3, borderColor: card.t === t[0] ? c.or : 'transparent', padding: 2}}>
-          <CardFace p={{...card, t: t[0], logo: undefined}} compact />
+    <View style={{flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12}}>
+      {Object.values(FUN).filter(d => d.cat === col).map(d => <Pressable key={d.id} onPress={() => { tap(); saveCard({t: d.id}); }} style={({ pressed }) => ({width: '48.5%', transform: [{scale: pressed ? .95 : 1}]})}>
+        <View style={{borderRadius: 16, borderWidth: 3, borderColor: card.t === d.id ? c.or : 'transparent', padding: 2}}>
+          <CardFace p={{...card, t: d.id, logo: undefined}} compact />
         </View>
-        <Text style={{fontFamily: F.sb, fontSize: 12, color: c.ink, textAlign: 'center', marginTop: 4}}>{t[1]}</Text>
+        <Text style={{fontFamily: F.sb, fontSize: 12, color: card.t === d.id ? c.or : c.ink, textAlign: 'center', marginTop: 4}}>{d.label}{d.foil ? ' ✦' : ''}</Text>
       </Pressable>)}
-    </ScrollView>
+    </View>
+    <P mute style={{fontSize: 12, marginTop: 8}}>✦ has a holographic foil that shimmers when you tilt your phone.</P>
 
     <Label>Your brand colours</Label>
     <Row>
