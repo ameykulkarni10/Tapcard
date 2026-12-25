@@ -22,9 +22,12 @@
       },
       "edgeToEdgeEnabled": true,
       "blockedPermissions": [
+        "android.permission.ACTIVITY_RECOGNITION",
+        "android.permission.HIGH_SAMPLING_RATE_SENSORS",
         "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.SYSTEM_ALERT_WINDOW"
+        "android.permission.WRITE_SETTINGS"
       ]
     },
     "web": {
@@ -68,6 +71,12 @@
             "com.google.android.googlequicksearchbox",
             "com.google.android.as"
           ]
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Tappio uses motion so your card can tilt and shimmer as you move your phone."
         }
       ]
     ],
