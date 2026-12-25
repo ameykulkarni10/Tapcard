@@ -41,6 +41,7 @@ export default function Root(){
             <Stack.Screen name="badges" options={{animation: 'slide_from_bottom'}} />
             <Stack.Screen name="lead/[id]" options={{animation: 'slide_from_right'}} />
             <Stack.Screen name="welcome" options={{animation: 'fade'}} />
+            <Stack.Screen name="meeting" options={{animation: 'slide_from_bottom'}} />
           </Stack>
           {intro && <AnimatedSplash onDone={() => setIntro(false)} />}
         </DrawerHost>

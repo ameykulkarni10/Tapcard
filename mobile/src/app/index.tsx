@@ -9,6 +9,7 @@ import { shareFile, safeName, shareText } from '../lib/files';
 import { Btn, Chip, H, P, Panel, Row, Screen, tap, useToast } from '../ui/kit';
 import { FlipCard } from '../ui/CardView';
 import { CardsView } from '../ui/CardsView';
+import { MeetBanner } from '../ui/MeetBanner';
 import { F, useColors } from '../ui/theme';
 
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
@@ -63,6 +64,7 @@ export default function Home(){
       </Pressable>)}
     </View>
 
+    <MeetBanner style={{marginTop: 22}} />
     <Pressable onPress={() => { tap(); router.navigate('/leads'); }} style={({ pressed }) => [s.today, {backgroundColor: c.dark, transform: [{scale: pressed ? .98 : 1}]}]}>
       <Text style={{fontFamily: F.b, fontSize: 11, letterSpacing: 1.4, color: '#a8a8a6', textTransform: 'uppercase'}}>Today</Text>
       <Row style={{marginTop: 10, gap: 0}}>

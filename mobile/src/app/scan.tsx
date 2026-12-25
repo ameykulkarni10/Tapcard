@@ -8,6 +8,7 @@ import { Contact, parseBadge } from '../lib/core';
 import { Btn, P, Screen, tap, useToast } from '../ui/kit';
 import { EventBar } from '../ui/EventBar';
 import { SaveLead } from '../ui/SaveLead';
+import { MeetBanner } from '../ui/MeetBanner';
 import { F, OR, useColors } from '../ui/theme';
 
 export default function Scan(){
@@ -25,6 +26,7 @@ export default function Scan(){
   };
   return <Screen title="Scan" sub="Point at someone's QR code">
     <EventBar />
+    <MeetBanner style={{marginBottom: 14}} />
     <Pressable onPress={() => { tap('medium'); router.navigate('/badges'); }} style={({ pressed }) => [s.cta, {backgroundColor: c.dark, transform: [{scale: pressed ? .98 : 1}]}]}>
       <View style={s.ctaI}><Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round"><Path d="M6 3h12v18H6zM10 3v3h4V3M9 11h6M9 15h6M9 18h3" /></Svg></View>
       <View style={{flex: 1}}><Text style={{color: '#fff', fontFamily: F.b, fontSize: 16}}>Scan event badges</Text><Text style={{color: '#bdbdbb', fontFamily: F.m, fontSize: 13}}>Rapid lead capture at your stand</Text></View>

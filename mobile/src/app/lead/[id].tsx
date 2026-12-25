@@ -4,7 +4,8 @@ import { Alert, Linking, Pressable, StyleSheet, Text, TextInput, View } from 're
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../lib/store';
-import { Contact, FUN, RATE, SRC, STAGES, digits, fillTemplate, fmtDate, fmtWhen, href, http, leadCard, leadStyle, reminderIcs, stageOf, vcard } from '../../lib/core';
+import { MeetBanner } from '../../ui/MeetBanner';
+import { Contact, Meeting, fmtDur, FUN, RATE, SRC, STAGES, digits, fillTemplate, fmtDate, fmtWhen, href, http, leadCard, leadStyle, reminderIcs, stageOf, vcard } from '../../lib/core';
 import Svg, { Path } from 'react-native-svg';
 import { CardFace } from '../../ui/CardView';
 import { shareFile, safeName } from '../../lib/files';
@@ -36,6 +37,7 @@ export default function Lead(){
   const k = useApp(s => s.contacts.find(x => x.id === id));
   const update = useApp(s => s.updateContact), remove = useApp(s => s.removeContact), addHistory = useApp(s => s.addHistory);
   const templates = useApp(s => s.templates), me = useApp(s => s.cards[s.active]);
+  const [meet, setMeet] = useState<Meeting | null>(null);
   const [note, setNote] = useState(k?.note || ''), [entry, setEntry] = useState(''), [fu, setFu] = useState(false), [edit, setEdit] = useState(false);
   if(!k) return <View style={{flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center'}}><P mute>This lead was deleted.</P><Btn label="Back" onPress={() => router.back()} style={{marginTop: 12}} /></View>;
   const open = (url: string) => { tap(); Linking.openURL(url).catch(() => toast('No app can open that', true)); };
@@ -100,6 +102,14 @@ export default function Lead(){
         <Btn flex kind="sec" label="Save to phone" onPress={() => shareFile(safeName(k.name) + '.vcf', vcard(k), 'text/vcard', 'Save contact')} />
       </Row>
 
+      <MeetBanner id={k.id} style={{marginTop: 12}} />
+      {(k.meetings || []).length > 0 && <>
+        <Label>Meetings</Label>
+        {[...(k.meetings || [])].reverse().map(m => <Pressable key={m.id} onPress={() => setMeet(m)} style={({ pressed }) => [s.tpl, {borderColor: c.line, backgroundColor: pressed ? c.field : c.surf}]}>
+          <Row><Text style={{flex: 1, fontFamily: F.b, fontSize: 15, color: c.ink}}>{fmtWhen(m.at)}</Text><Text style={{fontFamily: F.m, fontSize: 13, color: c.mute}}>{m.dur ? fmtDur(m.dur) : ''}</Text></Row>
+          <Text numberOfLines={2} style={{fontFamily: F.r, fontSize: 14, color: c.mute, marginTop: 4}}>{m.summary?.summary || m.text || 'No transcript'}</Text>
+        </Pressable>)}
+      </>}
       <Label>Rating</Label>
       <Row>{(Object.keys(RATE) as Array<keyof typeof RATE>).map(r => <Chip key={r} label={RATE[r][0]} color={RATE[r][1]} on={k.rating === r} onPress={() => update(k.id, {rating: k.rating === r ? '' : r})} />)}</Row>
       <Label>Stage</Label>
@@ -145,6 +155,21 @@ export default function Lead(){
       {!k.tel && !k.email && <P mute>This lead has no phone or email yet. Add one with Edit.</P>}
     </Sheet>
     <EditLead k={k} open={edit} onClose={() => setEdit(false)} />
+    <Sheet open={!!meet} onClose={() => setMeet(null)} title="Meeting summary">
+      {meet && <>
+        <P mute style={{marginBottom: 10}}>{fmtWhen(meet.at)}{meet.dur ? ' · ' + fmtDur(meet.dur) : ''}</P>
+        {meet.summary ? <>
+          <P>{meet.summary.summary}</P>
+          {meet.summary.points.length > 0 && <><Label>Key points</Label>{meet.summary.points.map((x, i) => <P key={i} style={{marginBottom: 6}}>•  {x}</P>)}</>}
+          {meet.summary.actions.length > 0 && <><Label>Action items</Label>{meet.summary.actions.map((x, i) => <P key={i} style={{marginBottom: 6}}>☐  {x}</P>)}</>}
+        </> : null}
+        {!!meet.text && <><Label>Transcript</Label><P mute>{meet.text}</P></>}
+        <Row style={{marginTop: 16}}>
+          {!!meet.summary && <Btn flex label="Send recap" onPress={() => { const t = meet.summary!.followup || ''; update(k.id, {followedAt: Date.now()}); setMeet(null); digits(k.wa || k.tel) ? open('https://wa.me/' + digits(k.wa || k.tel) + '?text=' + encodeURIComponent(t)) : k.email ? open('mailto:' + k.email + '?body=' + encodeURIComponent(t)) : toast('This lead has no phone or email', true); }} />}
+          <Btn flex kind="danger" label="Delete" onPress={() => { update(k.id, {meetings: (k.meetings || []).filter(x => x.id !== meet.id)}); setMeet(null); }} />
+        </Row>
+      </>}
+    </Sheet>
   </View>;
 }
 
