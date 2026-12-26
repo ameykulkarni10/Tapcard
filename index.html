@@ -45,12 +45,20 @@ h1 s{text-decoration:none;color:transparent;-webkit-text-stroke:2px var(--ink)}
 .tappio .cards b{position:absolute;right:70px;bottom:70px;width:90px;height:90px;border-radius:50%;background:#3a6ff7;transform:rotate(-4deg)}
 .soon{background:transparent;border:1.5px dashed var(--line);color:var(--mute)}
 .soon h2{color:var(--ink);font-size:32px}
-.about{display:grid;grid-template-columns:1fr 1fr;gap:40px;padding:60px 0;border-top:1px solid var(--line)}
+.about{display:grid;grid-template-columns:1fr 1fr;gap:40px;padding:60px 0}
 .about h3{font-size:30px;letter-spacing:-.04em;margin:10px 0 0;line-height:1.05}
 .about ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .about li{display:flex;gap:14px;font-size:16px;line-height:1.45}
 .about li b{font:700 12px ui-monospace,Menlo,monospace;color:var(--or);padding-top:3px}
 footer{border-top:1px solid var(--line);padding:28px 0 46px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:14px;color:var(--mute)}
+.demo{background:#111;color:#fff;padding:80px 0}.demo .wrap{padding:0 22px}
+.demo-in{display:grid;grid-template-columns:1fr auto;gap:50px;align-items:center}
+.demo .kick{font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#ff5b1f}
+.demo h2{font-size:clamp(34px,5vw,60px);letter-spacing:-.05em;line-height:1;margin:12px 0 16px;font-weight:800}
+.demo p{color:#b9b9b6;font-size:18px;line-height:1.5;max-width:460px;margin:0}
+.demo-ph{width:min(340px,86vw);aspect-ratio:9/16;border-radius:46px;background:#000;padding:10px;box-shadow:0 0 0 1px #2a2a2d,0 40px 90px -30px rgba(255,91,31,.55)}
+.demo-ph video{width:100%;height:100%;border-radius:36px;object-fit:cover;display:block;background:#000}
+@media(max-width:860px){.demo-in{grid-template-columns:1fr;justify-items:center;text-align:center}.demo p{margin:0 auto}}
 @media(max-width:860px){.apps{grid-template-columns:1fr}.tappio{grid-column:auto}.about{grid-template-columns:1fr}.app{min-height:300px}.tappio .cards{width:240px;height:160px;right:-70px;bottom:auto;top:-62px;opacity:.9}.tappio img.ic{display:none}.tappio{padding-top:150px}}
 </style>
 </head>
@@ -82,6 +90,20 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;display:flex;justify
     </div>
   </section>
 
+</div>
+
+<section class="demo" id="demo">
+  <div class="wrap demo-in">
+    <div class="demo-txt">
+      <span class="kick">App 01 · Tappio · 30-second demo</span>
+      <h2>See Tappio in action.</h2>
+      <p>Tilt the card, swipe between designs, scan an event badge, take meeting notes and hold up your QR code. This is the real app.</p>
+      <p style="margin-top:22px"><a href="tappio/" style="display:inline-block;background:#ff5b1f;color:#fff;font-weight:700;padding:14px 20px;border-radius:14px">Meet Tappio →</a></p>
+    </div>
+    <div class="demo-ph"><video src="tappio/img/demo-hd.mp4" poster="tappio/img/demo-poster.jpg" controls playsinline preload="metadata" aria-label="Tappio app demo video"></video></div>
+  </div>
+</section>
+<div class="wrap">
   <section class="about">
     <div><span class="mono">How we build</span><h3>Useful on day one, and yours to keep.</h3></div>
     <ul>
