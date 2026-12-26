@@ -118,7 +118,7 @@ export function CardStage({ cards, index, onIndex, onShare, onShow, onFlip, flip
         return;
       }
       Animated.spring(lift, {toValue: 0, useNativeDriver: true}).start();
-      if(cards.length > 1 && (Math.abs(g.dx) > 90 || Math.abs(g.vx) > .8) && Math.abs(g.dx) > Math.abs(g.dy)){   // swipe between cards
+      if(cards.length > 1 && Math.abs(g.dx) > 70 && (Math.abs(g.dx) > 120 || Math.abs(g.vx) > .9) && Math.abs(g.dx) > Math.abs(g.dy) * 1.4){   // swipe between cards
         tap();
         const dir = g.dx < 0 ? 1 : -1, next = (index + dir + cards.length) % cards.length;
         lastDir.current = dir; Animated.timing(slide, {toValue: dir, duration: 160, useNativeDriver: true}).start(() => onIndex(next));
