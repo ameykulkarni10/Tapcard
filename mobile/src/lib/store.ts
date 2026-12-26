@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { Card, Contact, DEFAULT_TPL, RATE, SRC, Template, stageOf, uid, dayStart, fmtDate, fmtDur } from './core';
 
 import { kv } from './kv';
+import { deleteVoice } from './voice';
 
 export const KEY = 'tapcard';
 export type EventMode = { name: string; on: boolean; goal?: number };
@@ -82,7 +83,7 @@ export const useApp = create<State>((set, get) => ({
     return n;
   },
   updateContact: (id, patch) => set(s => ({contacts: s.contacts.map(c => c.id === id ? withHistory(c, {...c, ...patch}) : c)})),
-  removeContact: id => set(s => ({contacts: s.contacts.filter(c => c.id !== id)})),
+  removeContact: id => { deleteVoice(id); set(s => ({contacts: s.contacts.filter(c => c.id !== id)})); },
   addHistory: (id, t) => set(s => ({contacts: s.contacts.map(c => c.id === id ? {...c, log: log(c, 'note', t)} : c)})),
   setEvent: event => set({event}),
   setTemplates: templates => set({templates}),

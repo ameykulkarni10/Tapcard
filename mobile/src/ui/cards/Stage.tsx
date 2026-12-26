@@ -146,7 +146,7 @@ export function CardStage({ cards, index, onIndex, onShare, onShow, onFlip, flip
   return <View onLayout={e => setW(e.nativeEvent.layout.width)}>
     <View {...pan.panHandlers} accessible accessibilityRole="button" accessibilityLabel="Your card. Tap to flip, swipe for other cards, flick up to share, long-press to show full screen">
       {/* soft coloured shadow that follows the card */}
-      <Animated.View pointerEvents="none" style={[st.shadow, {backgroundColor: f.accent === '#ffffff' ? f.bg : f.accent, opacity: .16, transform: [{translateX: tiltX.interpolate({inputRange: [-2, 2], outputRange: [24, -24], extrapolate: 'clamp'})}, {scaleX: bob.interpolate({inputRange: [0, 1], outputRange: [1, .92]})}]}]} />
+      {Platform.OS !== 'web' && <Animated.View pointerEvents="none" style={[st.shadow, {backgroundColor: f.accent === '#ffffff' ? f.bg : f.accent, opacity: .16, transform: [{translateX: tiltX.interpolate({inputRange: [-2, 2], outputRange: [24, -24], extrapolate: 'clamp'})}, {scaleX: bob.interpolate({inputRange: [0, 1], outputRange: [1, .92]})}]}]} />}
       <Animated.View style={{transform: side(0), backfaceVisibility: 'hidden'}}><LiveCard p={p} live tilt={{x: tiltX, y: tiltY}} jump={jump} /></Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, {transform: side(180), backfaceVisibility: 'hidden'}]}><QrBack p={p} /></Animated.View>
       <Burst fire={burst} colors={[f.accent, f.a2, f.a3, OR]} />

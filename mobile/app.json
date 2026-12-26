@@ -80,10 +80,19 @@
         {
           "motionPermission": "Tappio uses motion so your card can tilt and shimmer as you move your phone."
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Tappio uses the microphone to record voice notes and meeting transcripts.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
       ]
     ],
     "experiments": {
-      "typedRoutes": false
+      "typedRoutes": false,
+      "baseUrl": "/tappio/c"
     }
   }
 }

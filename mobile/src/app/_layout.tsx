@@ -18,6 +18,9 @@ import { useColors } from '../ui/theme';
 import { AnimatedSplash } from '../ui/Splash';
 import { useApp } from '../lib/store';
 import { hasProfile } from '../lib/core';
+import { CardViewer, readHashCard } from '../ui/Viewer';
+
+const SHARED = readHashCard();   // on the web: someone opened a card link
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -27,11 +30,12 @@ export default function Root(){
   const [intro, setIntro] = useState(true);
   useEffect(() => { if(loaded) SplashScreen.hideAsync().catch(() => {}); }, [loaded]);
   useEffect(() => {
-    if(!loaded) return;
+    if(!loaded || SHARED) return;
     const s = useApp.getState();
     if(!s.prefs.onboarded && !hasProfile(s.cards[0]) && !s.contacts.length) setTimeout(() => router.replace('/welcome'), 0);
   }, [loaded]);
   if(!loaded) return null;
+  if(SHARED) return <SafeAreaProvider><StatusBar style="auto" /><CardViewer p={SHARED} /></SafeAreaProvider>;
   return <GestureHandlerRootView style={{flex: 1, backgroundColor: c.bg}}>
     <SafeAreaProvider>
       <ToastHost>

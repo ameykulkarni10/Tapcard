@@ -1,7 +1,7 @@
 // Tappio core: card data, link format, vCard, exports and parsers.
 // Kept compatible with the web app, so card links, backups and CSVs work in both.
 
-export const WEB_BASE = 'https://ameykulkarni10.github.io/Tapcard/';
+export const WEB_BASE = 'https://web01labs.com/tappio/c/';
 
 export type Card = {
   id: string; label?: string; name?: string; title?: string; org?: string; tel?: string; wa?: string; email?: string; url?: string;

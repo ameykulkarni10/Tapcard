@@ -4,7 +4,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useFocusEffect } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { Contact, parseBadge } from '../lib/core';
+import * as ImagePicker from 'expo-image-picker';
+import { Contact, parseBadge, parseCardText } from '../lib/core';
+import { cardTextAvailable, readCardText } from '../../modules/card-text';
 import { Btn, P, Screen, tap, useToast } from '../ui/kit';
 import { EventBar } from '../ui/EventBar';
 import { SaveLead } from '../ui/SaveLead';
@@ -24,6 +26,23 @@ export default function Scan(){
     if(!p.name && !p.email && !p.tel){ toast(id ? 'That looks like an event badge. Use Scan event badges.' : 'Not a contact QR code', true); return; }
     tap('success'); setFound({...p, badge: id || undefined, src: id ? 'badge' : 'qr'});
   };
+  const [reading, setReading] = useState(false);
+  const paper = async () => {
+    tap('medium');
+    try{
+      const pr = await ImagePicker.requestCameraPermissionsAsync();
+      if(!pr.granted){ toast('Allow the camera to photograph paper cards', true); return; }
+      setActive(false);
+      const r = await ImagePicker.launchCameraAsync({mediaTypes: ['images'], quality: .9});
+      if(r.canceled || !r.assets?.[0]) return;
+      setReading(true);
+      const text = await readCardText(r.assets[0].uri);
+      const p = parseCardText(text);
+      if(!p.name && !p.email && !p.tel){ toast('Could not read that card. Try again in good light, with the card filling the photo.', true); return; }
+      tap('success'); setFound({...p, src: 'paper'});
+    }catch(e: any){ toast(e?.message || 'Could not read the card', true); }
+    finally{ setReading(false); setActive(true); }
+  };
   return <Screen title="Scan" sub="Point at someone's QR code">
     <EventBar />
     <MeetBanner style={{marginBottom: 14}} />
@@ -32,6 +51,11 @@ export default function Scan(){
       <View style={{flex: 1}}><Text style={{color: '#fff', fontFamily: F.b, fontSize: 16}}>Scan event badges</Text><Text style={{color: '#bdbdbb', fontFamily: F.m, fontSize: 13}}>Rapid lead capture at your stand</Text></View>
       <Text style={{color: OR, fontSize: 28}}>›</Text>
     </Pressable>
+    {cardTextAvailable && <Pressable onPress={paper} disabled={reading} style={({ pressed }) => [s.cta, {backgroundColor: c.surf, borderWidth: 1, borderColor: c.line, transform: [{scale: pressed ? .98 : 1}]}]}>
+      <View style={[s.ctaI, {backgroundColor: c.dark}]}><Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round"><Path d="M3 7h3l2-3h8l2 3h3v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /></Svg></View>
+      <View style={{flex: 1}}><Text style={{color: c.ink, fontFamily: F.b, fontSize: 16}}>{reading ? 'Reading the card…' : 'Photo of a paper card'}</Text><Text style={{color: c.mute, fontFamily: F.m, fontSize: 13}}>Tappio reads the details on your phone</Text></View>
+      <Text style={{color: OR, fontSize: 28}}>›</Text>
+    </Pressable>}
     <View style={s.camBox}>
       {perm?.granted
         ? (active && <CameraView style={StyleSheet.absoluteFill} facing="back" barcodeScannerSettings={{barcodeTypes: ['qr']}} onBarcodeScanned={found ? undefined : onScan} />)

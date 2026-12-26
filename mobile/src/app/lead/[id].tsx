@@ -1,9 +1,10 @@
 // One lead: rating, stage, note, follow-ups and its full history.
 import React, { useState } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Text, TextInput, View, Platform } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../lib/store';
+import { VoiceNote } from '../../ui/VoiceNote';
 import { MeetBanner } from '../../ui/MeetBanner';
 import { Contact, Meeting, fmtDur, FUN, RATE, SRC, STAGES, digits, fillTemplate, fmtDate, fmtWhen, href, http, leadCard, leadStyle, reminderIcs, stageOf, vcard } from '../../lib/core';
 import Svg, { Path } from 'react-native-svg';
@@ -117,6 +118,7 @@ export default function Lead(){
       <Label>Note</Label>
       <TextInput value={note} onChangeText={setNote} onEndEditing={() => note.trim() !== (k.note || '') && update(k.id, {note: note.trim()})} multiline placeholder="What did you talk about?" placeholderTextColor={c.mute}
         style={[s.note, {backgroundColor: c.field, borderColor: c.line, color: c.ink}]} />
+      {Platform.OS !== 'web' && <><Label>Voice note</Label><VoiceNote k={k} /></>}
       <Label>Remind me to follow up</Label>
       <Row wrap>{[[1, 'Tomorrow'], [3, 'In 3 days'], [7, 'Next week'], [14, 'In 2 weeks']].map(([d, l]) => <Chip key={d} label={l as string} onPress={() => remind(d as number)} />)}</Row>
       {!!k.remindAt && k.remindAt > Date.now() && <P style={{color: c.or, fontFamily: F.b, marginTop: 8}}>Next: follow up {fmtDate(k.remindAt)}</P>}
