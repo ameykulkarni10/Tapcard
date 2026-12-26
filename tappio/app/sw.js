@@ -1,6 +1,6 @@
 // Offline support. Pages, scripts and styles are network-first (so updates show at once),
 // with the cached copy used when offline. Other files are cache-first.
-const CACHE = 'tapcard-v24';
+const CACHE = 'tapcard-v25';
 const SHELL = ['./', './index.html', './app.js', './fx.js', './events.js', './titanium.css', './logo-mark.svg', './fonts/fonts.css', './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-600-normal.woff2', './fonts/inter-latin-800-normal.woff2', './manifest.json', './tappio-icon-192.png', './tappio-icon-512.png', './tappio-icon-180.png', './qrcode.js', './jsQR.js'];
 
 self.addEventListener('install', e => {
