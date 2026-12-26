@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tappio — Privacy policy</title>
+<link rel="icon" type="image/svg+xml" href="app/logo-mark.svg">
+<link rel="stylesheet" href="app/fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f0,#0c0c0d);--surf:light-dark(#fff,#18181a);--ink:light-dark(#111,#f2f2f0);--mute:light-dark(#5f5f5d,#a2a2a0);--line:light-dark(#e6e6e2,#2a2a2d);--or:#ff5b1f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Inter,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 18px 80px}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:28px}
+.brand img{width:40px;height:40px;border-radius:11px}
+.brand b{font:800 24px Inter,sans-serif;letter-spacing:-.05em}.brand b i{font-style:normal;color:var(--or)}
+h1{font:800 clamp(32px,7vw,44px)/1.05 Inter,sans-serif;letter-spacing:-.045em;margin:0 0 10px}
+h2{font:800 22px/1.2 Inter,sans-serif;letter-spacing:-.03em;margin:34px 0 8px}
+.upd{color:var(--mute);margin:0 0 22px}
+.sum{background:var(--surf);border:1px solid var(--line);border-radius:22px;padding:20px 22px;margin:0 0 8px}
+.sum p{margin:0;font-size:19px;font-weight:600;letter-spacing:-.01em}
+.sum p span{color:var(--or)}
+ul{padding-inline-start:22px}li{margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+a{color:var(--or)}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="app/logo-mark.svg" alt=""><b>tapp<i>io</i></b></div>
+  <h1>Privacy policy</h1>
+  <p class="upd">Last updated 26 December 2026 · applies to the Tappio app for Android and iPhone and to the Tappio website</p>
+
+  <div class="sum"><p>Tappio has no accounts, no servers that store your data, no analytics and no ads. <span>Everything you create stays on your phone.</span></p></div>
+
+  <h2>What Tappio stores, and where</h2>
+  <p>Your cards, the contacts you save, notes, voice notes, ratings, meeting transcripts, summaries, visitor kiosk sign-ups and settings are stored only in the storage on your device. We, the makers of Tappio, cannot see, access or recover them. Deleting the app or clearing its data removes them, so use <b>Settings → Backup &amp; restore</b> to keep a copy you control.</p>
+
+  <h2>Your card link</h2>
+  <p>When you share your card by QR code or link, the details you chose to put on the card are written into the link itself. Anyone you give the link to can read those details. The part of the link that holds your details is not sent to the web server when the link is opened.</p>
+
+  <h2>When information leaves your phone</h2>
+  <p>Only in these cases, and only when you use the feature:</p>
+  <table>
+    <tr><th>Feature</th><th>What is sent</th><th>To whom</th></tr>
+    <tr><td>Live transcription in meetings</td><td>Your speech, so it can be turned into text</td><td>Your phone's speech recognition service (Google on Android, Apple on iPhone). Tappio keeps only the resulting text, on your phone, and saves no audio.</td></tr>
+    <tr><td>Send leads to a CRM (optional)</td><td>The lead's details</td><td>The webhook address you enter</td></tr>
+    <tr><td>WhatsApp, email, calls, calendar and contacts actions</td><td>The message or file you chose to send or save</td><td>The app you open</td></tr>
+  </table>
+
+  <h2>Permissions</h2>
+  <ul>
+    <li><b>Camera</b> — to scan QR codes and event badges, and to photograph paper business cards. The text on a paper card is read on your phone by Google Play services' on-device text recognition; the photo is not stored or uploaded.</li>
+    <li><b>Microphone and speech recognition</b> — only while you record an instant meeting (for the live transcript) or a voice note. Voice notes are audio files kept in Tappio's own storage on your phone; deleting a voice note or its lead deletes the file.</li>
+    <li><b>Photos</b> — only when you pick a company logo for your card. The picture is stored on your phone.</li>
+    <li><b>Motion sensors</b> — so your card can tilt and shimmer as you move your phone. Motion readings are used instantly and never stored or sent.</li>
+    <li><b>Screen brightness</b> — show mode turns your screen to full brightness while it is open, then restores it.</li>
+  </ul>
+
+  <h2>Hosting</h2>
+  <p>The Tappio website and the card page that opens when someone scans your QR code are served by our web host (GitHub Pages, at web01labs.com), which, like any website, may record basic technical request data such as IP address and browser type. This does not include anything you store in Tappio.</p>
+
+  <h2>Children</h2>
+  <p>Tappio is a business networking tool and is not directed at children under 13.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the new version will be posted on this page with a new date.</p>
+
+  <h2>Contact</h2>
+  <p>Questions about privacy? Contact us at the developer email shown on Tappio's Google Play listing.</p>
+</main>
+</body>
+</html>

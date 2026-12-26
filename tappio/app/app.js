@@ -78,7 +78,7 @@ const b64e = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').repla
 const b64d = s => decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
 function pack(p){ const o = {}; for(const f of F) if(p[f] && String(p[f]).trim()) o[f] = String(p[f]).trim(); return b64e(JSON.stringify(o)); }
 function unpack(code){ try{ const o = JSON.parse(b64d(code)); const p = {}; for(const f of F) if(typeof o[f] === 'string') p[f] = o[f].slice(0, f === 'bio' ? 200 : 120); return (p.name || p.email || p.tel) ? p : null; }catch(e){ return null; } }
-const base = () => location.origin + location.pathname;
+const base = () => /(^|\.)web01labs\.com$/.test(location.hostname) ? location.origin + '/tappio/c/' : location.origin + location.pathname;   // card links open the animated viewer
 const cardLink = p => base() + '#c=' + pack(p);
 function fromUrl(text){ const m = String(text).match(/#c=([A-Za-z0-9_-]+)/); return m ? unpack(m[1]) : null; }
 

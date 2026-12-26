@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tappio — your business card, alive</title>
+<meta name="description" content="Tappio is a free digital business card. 74 animated designs, share by QR code, scan event badges, take meeting notes. No account, and your data stays on your phone.">
+<meta name="theme-color" content="#ff5b1f">
+<meta property="og:title" content="Tappio — your business card, alive">
+<meta property="og:description" content="A free digital business card that moves. Share by QR code, scan event badges, take meeting notes.">
+<meta property="og:image" content="https://web01labs.com/tappio/img/og.jpg">
+<meta property="og:url" content="https://web01labs.com/tappio/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="stylesheet" href="app/fonts/fonts.css">
+<style>
+:root{--or:#ff5b1f;--ink:#111;--mute:#5f5f5c;--bg:#f4f2ee;--line:#e3e0da;--card:#fff;--yel:#f6d466;--blue:#3a6ff7}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+nav{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.04em;text-decoration:none}
+.logo img{width:36px;height:36px;border-radius:10px}.logo i{font-style:normal;color:var(--or)}
+.crumb{font-size:13px;font-weight:600;color:var(--mute);text-decoration:none}.crumb:hover{color:var(--ink)}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:40px 0 70px}
+h1{font-size:clamp(44px,7.4vw,92px);line-height:.94;letter-spacing:-.055em;margin:0 0 22px;font-weight:800}
+h1 em{font-style:normal;color:var(--or)}
+.lede{font-size:clamp(17px,2vw,20px);line-height:1.5;color:var(--mute);max-width:520px;margin:0 0 30px}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:16px;font-weight:700;font-size:16px;text-decoration:none;transition:transform .15s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--ink);color:#fff}.btn.alt{background:var(--card);border:1px solid var(--line)}
+.btn small{display:block;font-size:11px;font-weight:600;opacity:.7;letter-spacing:.02em}
+.btn b{display:block;line-height:1.1}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+.phone{position:relative;justify-self:center;width:min(330px,80vw);aspect-ratio:9/16;border-radius:44px;background:#0c0c0d;padding:10px;box-shadow:0 40px 80px -30px rgba(255,91,31,.45),0 20px 40px -20px rgba(0,0,0,.4);transform:rotate(3deg)}
+.phone video,.phone img{width:100%;height:100%;object-fit:cover;border-radius:34px;display:block;background:#000}
+.blob{position:absolute;border-radius:50%;z-index:-1}
+.b1{width:220px;height:220px;background:var(--yel);left:-80px;top:40px}.b2{width:140px;height:140px;background:var(--blue);right:-50px;bottom:60px}
+.band{background:var(--ink);color:#fff;padding:70px 0}
+.band h2,.sec h2{font-size:clamp(30px,4.4vw,52px);letter-spacing:-.045em;line-height:1;margin:0 0 14px;font-weight:800}
+.band p.sub{color:#b9b9b6;font-size:17px;margin:0 0 36px;max-width:560px;line-height:1.5}
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.f{border-radius:24px;padding:24px;background:#1c1c1e;min-height:190px;display:flex;flex-direction:column}
+.f .ic{width:44px;height:44px;border-radius:14px;background:var(--or);display:grid;place-items:center;margin-bottom:auto}
+.f h3{margin:22px 0 6px;font-size:19px;letter-spacing:-.02em}.f p{margin:0;color:#b9b9b6;font-size:14.5px;line-height:1.5}
+.f.y{background:var(--yel);color:#141414}.f.y p{color:#3d3a2c}.f.y .ic{background:#141414}
+.f.o{background:var(--or)}.f.o p{color:#ffe3d6}.f.o .ic{background:#141414}
+.sec{padding:80px 0}
+.shots{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 22px 20px;margin:0 -22px;scrollbar-width:none}
+.shots::-webkit-scrollbar{display:none}
+.shots img{flex:0 0 auto;width:220px;border-radius:24px;scroll-snap-align:start;box-shadow:0 14px 30px -18px rgba(0,0,0,.35)}
+.priv{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.priv ul{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.priv li{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;font-weight:600;display:flex;gap:12px;align-items:center}
+.priv li span{width:28px;height:28px;border-radius:9px;background:#e9f8ef;color:#1d8a4b;display:grid;place-items:center;font-weight:800;flex:0 0 auto}
+footer{border-top:1px solid var(--line);padding:30px 0 50px;font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}
+footer a{text-decoration:none;font-weight:600}footer a:hover{color:var(--ink)}
+@media(max-width:860px){.hero{grid-template-columns:1fr;padding-top:10px}.phone{transform:none;margin-top:10px}.feat{grid-template-columns:1fr}.priv{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="logo" href="./"><img src="img/icon-192.png" alt=""><span>tapp<i>io</i></span></a>
+    <a class="crumb" href="/">by web01labs</a>
+  </nav>
+
+  <section class="hero">
+    <div>
+      <h1>Your business card, <em>alive.</em></h1>
+      <p class="lede">Tappio is a free digital business card that moves when you tilt your phone. People scan your QR code and save your details in one tap, with no app to install. Built for events: scan badges, take meeting notes and send the report.</p>
+      <div class="ctas">
+        <a class="btn pri" id="play" href="https://play.google.com/store/apps/details?id=com.ameykulkarni.tappio"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M4 2.5v19l10.5-9.5z" opacity=".9"/><path d="M14.5 12 18 8.8 6 2l8.5 10zM14.5 12 6 22l12-6.8z" opacity=".7"/><path d="m18 8.8 3.2 1.8c1 .6 1 2.2 0 2.8L18 15.2 14.5 12z"/></svg><span><small>COMING SOON ON</small><b>Google Play</b></span></a>
+        <a class="btn alt" href="app/"><span><small>WORKS ON ANY PHONE</small><b>Open the web app</b></span></a>
+      </div>
+      <p class="note">Free for life. No account. No ads.</p>
+    </div>
+    <div style="position:relative;justify-self:center">
+      <div class="blob b1"></div><div class="blob b2"></div>
+      <div class="phone"><video src="img/demo.mp4" poster="img/demo-poster.jpg" autoplay muted loop playsinline aria-label="Tappio app demo"></video></div>
+    </div>
+  </section>
+</div>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Everything you need at a show.</h2>
+    <p class="sub">Tappio turns every conversation at an event into a lead you can follow up, all from your phone.</p>
+    <div class="feat">
+      <div class="f y"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h6M7 14h4"/></svg></div><h3>74 cards that move</h3><p>Playful, holo, luxe, retro, nature, bold and minimal designs that catch the light as you tilt.</p></div>
+      <div class="f"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg></div><h3>Scan anything</h3><p>Event badges, other people's cards, and paper business cards: Tappio reads the details for you.</p></div>
+      <div class="f"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 11a7 7 0 0 1-14 0M12 18v4"/></svg></div><h3>Meeting notes</h3><p>Live transcript and an on-phone summary with action items, amounts and dates. Voice notes too.</p></div>
+      <div class="f"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM22 19v-1a4 4 0 0 0-3-3.9"/></svg></div><h3>Leads that move forward</h3><p>Rate Hot, Warm or Cold, track the pipeline, set reminders and send follow-ups in one tap.</p></div>
+      <div class="f"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 4h16v11H4zM8 21h8M12 15v6M9 9h6"/></svg></div><h3>Visitor kiosk</h3><p>Leave a tablet at your stand. Visitors type in their own details and each one becomes a lead.</p></div>
+      <div class="f o"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h3>Post-event report</h3><p>A one-page PDF for your manager, plus exports for HubSpot, Salesforce, Zoho, Dynamics and Excel.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2>Take a look.</h2>
+    <div class="shots">
+      <img src="img/shot1.jpg" alt="Your card, alive" loading="lazy"><img src="img/shot2.jpg" alt="Swipe between cards" loading="lazy"><img src="img/shot3.jpg" alt="74 designs" loading="lazy"><img src="img/shot4.jpg" alt="Leads as cards" loading="lazy"><img src="img/shot5.jpg" alt="Scan event badges" loading="lazy"><img src="img/shot6.jpg" alt="Meeting notes" loading="lazy"><img src="img/shot7.jpg" alt="Show mode" loading="lazy"><img src="img/shot8.jpg" alt="Private by design" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:0">
+  <div class="wrap priv">
+    <div>
+      <h2>Private by design.</h2>
+      <p class="lede" style="margin:0">There is no Tappio account and no server holding your contacts. Everything you save lives on your phone, and you can back it up whenever you like.</p>
+    </div>
+    <ul>
+      <li><span>✓</span>No sign-up, no login</li>
+      <li><span>✓</span>No ads and no tracking</li>
+      <li><span>✓</span>Your leads stay on your phone</li>
+      <li><span>✓</span>Free for life</li>
+    </ul>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>
+    <span>Tappio is made by <a href="/">web01labs</a>.</span>
+    <span><a href="privacy.html">Privacy policy</a> &nbsp;·&nbsp; <a href="app/">Web app</a></span>
+  </footer>
+</div>
+</body>
+</html>
