@@ -1,7 +1,7 @@
 // Home: the card (drag to tilt, tap to flip to its QR), quick actions and today's activity.
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { useApp } from '../lib/store';
 import { cardLink, dayStart, hasProfile, vcard } from '../lib/core';
@@ -30,6 +30,15 @@ export default function Home(){
   const cards = useApp(s => s.cards), active = useApp(s => s.active), setActive = useApp(s => s.setActive), contacts = useApp(s => s.contacts), ev = useApp(s => s.event);
   const p = cards[active] || cards[0];
   const [back, setBack] = useState(false), [flipSig, setFlipSig] = useState(0), [tab, setTab] = useState<'me' | 'cards'>('me'), [show, setShow] = useState<Card | null>(null);
+  const params = useLocalSearchParams<{saved?: string}>();
+  const [cele, setCele] = useState(0), banner = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if(!params.saved) return;
+    setTab('me'); setCele(n => n + 1);
+    banner.setValue(0);
+    Animated.sequence([Animated.spring(banner, {toValue: 1, useNativeDriver: true, friction: 7}), Animated.delay(2600), Animated.timing(banner, {toValue: 0, duration: 260, useNativeDriver: true})]).start();
+    router.setParams({saved: undefined});
+  }, [params.saved]);
   const first = (p.name || '').split(' ')[0];
   const today = contacts.filter(k => k.at >= dayStart()).length, hot = contacts.filter(k => k.rating === 'hot').length;
   const due = contacts.filter(k => k.remindAt && k.remindAt <= Date.now() + 864e5 && !(k.followedAt && k.followedAt >= (k.remindSet || 0))).length;
@@ -50,7 +59,10 @@ export default function Home(){
     <Text style={{fontFamily: F.m, fontSize: 15, color: c.mute}}>{greet()}</Text>
     <Text style={{fontFamily: F.xb, fontSize: 32, letterSpacing: -1.4, color: c.ink, marginBottom: 16}}>{first || 'Welcome'}<Text style={{color: c.or}}>.</Text></Text>
 
-    <CardStage cards={cards} index={active} onIndex={setActive} onFlip={setBack} flipSignal={flipSig}
+    <Animated.View pointerEvents="none" style={[s.saved, {backgroundColor: c.ok, opacity: banner, transform: [{translateY: banner.interpolate({inputRange: [0, 1], outputRange: [-14, 0]})}]}]}>
+      <Text style={{color: '#fff', fontFamily: F.b, fontSize: 14}}>✓  Card saved. Here it is!</Text>
+    </Animated.View>
+    <CardStage cards={cards} index={active} onIndex={setActive} onFlip={setBack} flipSignal={flipSig} celebrate={cele}
       onShare={k => hasProfile(k) ? shareText((k.name ? k.name + (k.title ? ', ' + k.title : '') + '\n' : '') + cardLink(k), 'My card') : need()}
       onShow={k => hasProfile(k) ? setShow(k) : need()} />
     <Tips back={back} many={cards.length > 1} />
@@ -86,6 +98,7 @@ export default function Home(){
 }
 
 const s = StyleSheet.create({
+  saved: {alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 9, borderRadius: 99, marginBottom: 12},
   acts: {flexDirection: 'row', justifyContent: 'space-between', marginTop: 22},
   seg: {flexDirection: 'row', alignSelf: 'center', borderWidth: 1, borderRadius: 999, padding: 4, marginBottom: 18},
   segB: {paddingHorizontal: 22, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center'},

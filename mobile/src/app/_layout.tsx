@@ -11,6 +11,7 @@ import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
 import { ArchivoBlack_400Regular } from '@expo-google-fonts/archivo-black/400Regular';
 import { DMSerifDisplay_400Regular } from '@expo-google-fonts/dm-serif-display/400Regular';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DrawerHost } from '../ui/Drawer';
 import { ToastHost } from '../ui/kit';
@@ -36,7 +37,10 @@ export default function Root(){
   }, [loaded]);
   if(!loaded) return null;
   if(SHARED) return <SafeAreaProvider><StatusBar style="auto" /><CardViewer p={SHARED} /></SafeAreaProvider>;
-  return <GestureHandlerRootView style={{flex: 1, backgroundColor: c.bg}}>
+  // On a computer the web app shows as a phone-width column, like the app
+  const wide = Platform.OS === 'web';
+  return <GestureHandlerRootView style={{flex: 1, backgroundColor: wide ? (c.isDark ? '#050505' : '#e4e2dd') : c.bg}}>
+   <View style={wide ? {flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', backgroundColor: c.bg, overflow: 'hidden'} : {flex: 1}}>
     <SafeAreaProvider>
       <ToastHost>
         <DrawerHost>
@@ -51,5 +55,6 @@ export default function Root(){
         </DrawerHost>
       </ToastHost>
     </SafeAreaProvider>
+   </View>
   </GestureHandlerRootView>;
 }

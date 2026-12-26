@@ -1,8 +1,7 @@
 // Settings: appearance, backup and restore, privacy.
 import React from 'react';
-import { Linking, Text } from 'react-native';
+import { Linking, Platform, Text } from 'react-native';
 import { useApp, backupJson } from '../lib/store';
-import { WEB_BASE } from '../lib/core';
 import { pickText, shareFile } from '../lib/files';
 import { Chip, Label, Option, P, Row, Screen, useToast } from '../ui/kit';
 import { F, useColors } from '../ui/theme';
@@ -30,7 +29,8 @@ export default function Settings(){
 
     <Label>Privacy</Label>
     <P mute>Tappio has no accounts and no servers. Everything you save stays on this phone. Your card's details travel inside the link you share.</P>
-    <Option title="Privacy policy" onPress={() => Linking.openURL(WEB_BASE + 'privacy.html')} />
+    <Option title="Privacy policy" onPress={() => Linking.openURL('https://web01labs.com/tappio/privacy.html')} />
+    {Platform.OS === 'web' && <Option title="☕ Buy me a coffee" sub="Tappio is free, with no ads. Enjoying it?" onPress={() => Linking.openURL('https://ko-fi.com/ameykulkarni10')} />}
     <Text style={{fontFamily: F.r, fontSize: 12, color: c.mute, textAlign: 'center', marginTop: 20}}>Tappio 1.0 · Free, no account needed</Text>
   </Screen>;
 }

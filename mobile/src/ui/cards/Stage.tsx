@@ -65,8 +65,8 @@ function Burst({ fire, colors }: { fire: number; colors: string[] }){
   </View>;
 }
 
-type Props = { cards: Card[]; index: number; onIndex: (i: number) => void; onShare: (p: Card) => void; onShow: (p: Card) => void; onFlip?: (back: boolean) => void; flipSignal?: number };
-export function CardStage({ cards, index, onIndex, onShare, onShow, onFlip, flipSignal = 0 }: Props){
+type Props = { cards: Card[]; index: number; onIndex: (i: number) => void; onShare: (p: Card) => void; onShow: (p: Card) => void; onFlip?: (back: boolean) => void; flipSignal?: number; celebrate?: number };
+export function CardStage({ cards, index, onIndex, onShare, onShow, onFlip, flipSignal = 0, celebrate = 0 }: Props){
   const p = cards[index] || cards[0];
   const motion = useMotionTilt();
   const drag = useRef({x: new Animated.Value(0), y: new Animated.Value(0)}).current;     // finger tilt
@@ -89,6 +89,11 @@ export function CardStage({ cards, index, onIndex, onShare, onShow, onFlip, flip
   }, [index]);
   const jumpNow = () => { jump.setValue(0); Animated.sequence([Animated.spring(jump, {toValue: 1, useNativeDriver: true, speed: 40, bounciness: 0}), Animated.spring(jump, {toValue: 0, useNativeDriver: true, friction: 3, tension: 120})]).start(); };
 
+  useEffect(() => {   // the card was just saved: it drops in, bounces and sparkles
+    if(!celebrate) return;
+    lift.setValue(-.9);
+    Animated.spring(lift, {toValue: 0, useNativeDriver: true, friction: 5, tension: 60}).start(() => { setBurst(b => b + 1); jumpNow(); tap('success'); });
+  }, [celebrate]);
   const pan = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,

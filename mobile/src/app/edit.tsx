@@ -1,9 +1,11 @@
 // Edit card: design, colours, logo and details (English + Arabic).
 import React, { useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
-import { useApp } from '../lib/store';
-import { Card, COLLECTIONS, FUN, funOf } from '../lib/core';
+import { saveNow, useApp } from '../lib/store';
+import { Card, COLLECTIONS, FUN, funOf, hasProfile } from '../lib/core';
 import { Btn, Chip, Field, Label, P, Row, Screen, tap, useToast } from '../ui/kit';
 import { CardFace } from '../ui/CardView';
 import { F, useColors } from '../ui/theme';
@@ -22,8 +24,14 @@ export default function Edit(){
     if(a.base64!.length > 400000){ toast('That image is too large. Pick a smaller logo.', true); return; }
     saveCard({logo: 'data:' + (a.mimeType || 'image/jpeg') + ';base64,' + a.base64}); tap('success');
   };
+  const done = () => {
+    if(!hasProfile(card)){ tap('error'); toast('Add your name, phone or email first', true); return; }
+    if(!saveNow()){ toast('Could not save. Please try again.', true); return; }
+    tap('success'); Keyboard.dismiss();
+    router.navigate({pathname: '/', params: {saved: String(Date.now())}});
+  };
   const f = (k: keyof Card, label: string, extra: any = {}) => <Field label={label} value={(card as any)[k] || ''} onChangeText={set(k)} {...extra} />;
-  return <Screen title="Edit card" sub="Changes save automatically">
+  return <View style={{flex: 1}}><Screen title="Edit card" sub="Tap Save card when you’re done">
     <CardFace p={card} lang={lang} live />
     {!!(card.na || card.ta || card.oa) && <Row style={{marginTop: 10, justifyContent: 'center'}}><Chip label="English" on={lang === 'en'} onPress={() => setLang('en')} /><Chip label="عربي" on={lang === 'ar'} onPress={() => setLang('ar')} /></Row>}
 
@@ -78,7 +86,9 @@ export default function Edit(){
       <Btn kind="sec" small label="Add another card" onPress={addCard} />
       {cards.length > 1 && <Btn kind="danger" small label="Delete this card" onPress={() => Alert.alert('Delete this card?', 'This can\'t be undone.', [{text: 'Cancel', style: 'cancel'}, {text: 'Delete', style: 'destructive', onPress: () => removeCard(card.id)}])} />}
     </Row>
-  </Screen>;
+  </Screen>
+  <SaveBar onSave={done} />
+  </View>;
 }
 
 function ColorBox({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }){
@@ -86,5 +96,12 @@ function ColorBox({ label, value, onChange }: { label: string; value: string; on
   return <View style={{flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: c.line, backgroundColor: c.field, borderRadius: 14, paddingHorizontal: 10, height: 50}}>
     <View style={{width: 26, height: 26, borderRadius: 8, backgroundColor: HEX.test(value) ? value : c.line}} />
     <TextInput value={value} onChangeText={v => onChange(v.trim())} placeholder={label + ' #hex'} placeholderTextColor={c.mute} autoCapitalize="none" maxLength={7} style={{flex: 1, color: c.ink, fontFamily: F.m, fontSize: 15}} />
+  </View>;
+}
+
+function SaveBar({ onSave }: { onSave: () => void }){
+  const c = useColors(), insets = useSafeAreaInsets();
+  return <View style={{position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 18, paddingTop: 12, paddingBottom: insets.bottom + 12, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.line}}>
+    <Btn label="Save card" onPress={onSave} />
   </View>;
 }

@@ -105,9 +105,12 @@ export const useApp = create<State>((set, get) => ({
 
 // Save on every change (small debounce keeps typing smooth)
 let t: ReturnType<typeof setTimeout> | undefined;
+const write = (s: State) => { try{ kv.setItemSync(KEY, JSON.stringify({cards: s.cards, active: s.active, contacts: s.contacts, event: s.event, templates: s.templates, hook: s.hook, prefs: s.prefs})); return true; }catch(e){ return false; } };
+/** Write everything to the phone right now (used by the Save button). Returns false if storage failed. */
+export function saveNow(){ clearTimeout(t); return write(useApp.getState()); }
 useApp.subscribe(s => {
   clearTimeout(t);
-  t = setTimeout(() => { try{ kv.setItemSync(KEY, JSON.stringify({cards: s.cards, active: s.active, contacts: s.contacts, event: s.event, templates: s.templates, hook: s.hook, prefs: s.prefs})); }catch(e){} }, 250);
+  t = setTimeout(() => { write(s); }, 250);
 });
 
 export const backupJson = () => { const s = useApp.getState(); return JSON.stringify({app: 'Tappio', v: 2, at: new Date().toISOString(), cards: s.cards, active: s.active, contacts: s.contacts, event: s.event, templates: s.templates, hook: s.hook}, null, 1); };
