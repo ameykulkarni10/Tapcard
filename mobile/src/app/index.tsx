@@ -13,6 +13,7 @@ import { Card } from '../lib/core';
 import { Animated } from 'react-native';
 import { useEffect, useRef } from 'react';
 import { CardsView } from '../ui/CardsView';
+import { addToGoogleWallet, useGoogleWallet } from '../lib/wallet';
 import { MeetBanner } from '../ui/MeetBanner';
 import { F, useColors } from '../ui/theme';
 
@@ -39,6 +40,13 @@ export default function Home(){
     Animated.sequence([Animated.spring(banner, {toValue: 1, useNativeDriver: true, friction: 7}), Animated.delay(2600), Animated.timing(banner, {toValue: 0, duration: 260, useNativeDriver: true})]).start();
     router.setParams({saved: undefined});
   }, [params.saved]);
+  const gw = useGoogleWallet(), [gwBusy, setGwBusy] = useState(false);
+  const toWallet = async () => {
+    if(!need() || gwBusy) return;
+    tap('medium'); setGwBusy(true);
+    try{ await addToGoogleWallet(p); }catch(e: any){ toast(e?.message || 'Could not add to Google Wallet', true); }
+    finally{ setGwBusy(false); }
+  };
   const first = (p.name || '').split(' ')[0];
   const today = contacts.filter(k => k.at >= dayStart()).length, hot = contacts.filter(k => k.rating === 'hot').length;
   const due = contacts.filter(k => k.remindAt && k.remindAt <= Date.now() + 864e5 && !(k.followedAt && k.followedAt >= (k.remindSet || 0))).length;
@@ -82,6 +90,10 @@ export default function Home(){
         <Text style={{fontFamily: F.sb, fontSize: 12, color: c.ink, marginTop: 6}} numberOfLines={1}>{label}</Text>
       </Pressable>)}
     </View>
+    {gw && <Pressable onPress={toWallet} disabled={gwBusy} accessibilityLabel="Add to Google Wallet" style={({ pressed }) => [s.gw, {opacity: gwBusy ? .7 : 1, transform: [{scale: pressed ? .97 : 1}]}]}>
+      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><Path d="M3 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H5a2 2 0 0 1-2-2zM16 13.5h.01" /></Svg>
+      <Text style={{color: '#fff', fontFamily: F.b, fontSize: 15}}>{gwBusy ? 'Making your pass…' : 'Add to Google Wallet'}</Text>
+    </Pressable>}
 
     <MeetBanner style={{marginTop: 22}} />
     <Pressable onPress={() => { tap(); router.navigate('/leads'); }} style={({ pressed }) => [s.today, {backgroundColor: c.dark, transform: [{scale: pressed ? .98 : 1}]}]}>
@@ -98,6 +110,7 @@ export default function Home(){
 }
 
 const s = StyleSheet.create({
+  gw: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#000', borderRadius: 99, paddingVertical: 14, marginTop: 14},
   saved: {alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 9, borderRadius: 99, marginBottom: 12},
   acts: {flexDirection: 'row', justifyContent: 'space-between', marginTop: 22},
   seg: {flexDirection: 'row', alignSelf: 'center', borderWidth: 1, borderRadius: 999, padding: 4, marginBottom: 18},
