@@ -23,11 +23,31 @@ jobs:
         env: { CI: '1', EXPO_NO_TELEMETRY: '1' }
       - name: Build APK
         working-directory: mobile/android
-        run: ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        run: ./gradlew --no-daemon assembleRelease bundleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+      - name: Sign with the upload key (when it's set up)
+        env:
+          KS: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          KP: ${{ secrets.UPLOAD_KEYSTORE_PASS }}
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          if [ -z "$KS" ]; then cp $APK Tappio-native.apk; echo "SIGNED=no" >> $GITHUB_ENV; exit 0; fi
+          echo "$KS" | base64 -d > ks.jks
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/apksigner sign --ks ks.jks --ks-key-alias tappio --ks-pass pass:$KP --key-pass pass:$KP --out Tappio-native.apk $APK
+          cp $AAB Tappio.aab && zip -q -d Tappio.aab 'META-INF/*' || true
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore ks.jks -storepass "$KP" -keypass "$KP" Tappio.aab tappio
+          jarsigner -verify Tappio.aab | tail -1
+          keytool -list -v -keystore ks.jks -storepass "$KP" -alias tappio | grep SHA256
+          rm ks.jks; echo "SIGNED=yes" >> $GITHUB_ENV
       - name: Publish download
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk Tappio-native.apk
+          if [ "$SIGNED" = yes ]; then
+            gh release delete native-release -y --cleanup-tag 2>/dev/null || true
+            gh release create native-release Tappio.aab Tappio-native.apk --title "Tappio for Google Play (build #${{ github.run_number }})" \
+              --notes "Upload Tappio.aab to Google Play Console. Tappio-native.apk is the same build for direct install." --prerelease
+          fi
           gh release delete native-test -y --cleanup-tag 2>/dev/null || true
           gh release create native-test Tappio-native.apk --title "Tappio native app (test build #${{ github.run_number }})" \
             --notes "React Native test build. Install Tappio-native.apk on an Android phone." --prerelease

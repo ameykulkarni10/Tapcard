@@ -69,7 +69,9 @@
           "speechRecognitionPermission": "Tappio uses speech recognition to write a live transcript of your meetings.",
           "androidSpeechServicePackages": [
             "com.google.android.googlequicksearchbox",
-            "com.google.android.as"
+            "com.google.android.as",
+            "com.google.android.tts",
+            "com.samsung.android.bixby.agent"
           ]
         }
       ],

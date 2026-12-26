@@ -26,7 +26,7 @@ function Inner({ p, onClose }: { p: Card; onClose: () => void }){
     return () => { if(prev !== null) Brightness.setBrightnessAsync(prev).catch(() => {}); };
   }, []);
   return <View style={[st.wrap, {backgroundColor: f.bg, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 20}]}>
-    <View style={[StyleSheet.absoluteFill, {backgroundColor: '#000', opacity: .55}]} />
+    <View style={[StyleSheet.absoluteFill, {backgroundColor: '#0c0c0d', opacity: .88}]} />
     <Pressable onPress={onClose} accessibilityLabel="Close show mode" style={st.x}><Text style={{color: '#fff', fontSize: 26, lineHeight: 28}}>×</Text></Pressable>
     <Animated.View style={{flex: 1, justifyContent: 'center', paddingHorizontal: 22, opacity: a, transform: [{scale: a.interpolate({inputRange: [0, 1], outputRange: [.85, 1]})}]}}>
       <Pressable onPress={() => { tap('medium'); setQr(!qr); }}>

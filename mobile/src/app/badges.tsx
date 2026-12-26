@@ -2,7 +2,7 @@
 import React, { useRef, useState } from 'react';
 import { Animated, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Contact, RATE, initials, parseBadge } from '../lib/core';
@@ -14,11 +14,13 @@ import { F, OR } from '../ui/theme';
 type Item = { id: string; dup?: boolean };
 export default function Badges(){
   useKeepAwake();
+  const { demo } = useLocalSearchParams<{ demo?: string }>();
   const insets = useSafeAreaInsets(), toast = useToast();
   const [perm, ask] = useCameraPermissions();
   const ev = useApp(s => s.event), contacts = useApp(s => s.contacts), addContact = useApp(s => s.addContact), today = useApp(s => s.todayAtEvent());
   const [items, setItems] = useState<Item[]>([]), [torch, setTorch] = useState(false), [editing, setEditing] = useState<string | null>(null);
-  const [needEvent, setNeedEvent] = useState(!(ev.on && ev.name));
+  const [needEvent, setNeedEvent] = useState(!(ev.on && ev.name) && demo !== '1');
+  React.useEffect(() => { if(demo === '1') setItems(useApp.getState().contacts.slice(0, 3).map(k => ({id: k.id}))); }, [demo]);
   const seen = useRef<Record<string, number>>({}), busy = useRef(false);
   const flash = useRef(new Animated.Value(0)).current;
   const g = ev.goal || 0;
@@ -51,7 +53,7 @@ export default function Badges(){
     </Row>
     {g > 0 && <View style={s.goal}><View style={{width: `${Math.min(100, today / g * 100)}%`, height: '100%', backgroundColor: OR}} /></View>}
     <View style={s.cam}>
-      {perm?.granted
+      {demo === '1' ? <DemoBadge /> : perm?.granted
         ? <CameraView style={StyleSheet.absoluteFill} facing="back" enableTorch={torch} onBarcodeScanned={needEvent || editing ? undefined : onScan}
             barcodeScannerSettings={{barcodeTypes: ['qr', 'datamatrix', 'pdf417', 'aztec', 'code128', 'code39', 'code93', 'ean13', 'ean8', 'itf14', 'codabar', 'upc_a', 'upc_e']}} />
         : <View style={{flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20}}><Text style={{color: '#fff', textAlign: 'center', marginBottom: 12, fontFamily: F.m}}>Allow the camera to scan badges.</Text><Btn label="Allow camera" onPress={ask} /></View>}
@@ -67,6 +69,20 @@ export default function Badges(){
     </Row>
     <EventSheet open={needEvent} onClose={() => { setNeedEvent(false); if(!useApp.getState().event.on) router.back(); }} />
     <QuickEdit id={editing} onClose={() => setEditing(null)} />
+  </View>;
+}
+
+// Store screenshots only: a drawn badge in place of the camera
+function DemoBadge(){
+  return <View style={{flex: 1, backgroundColor: '#2a2d33', alignItems: 'center', justifyContent: 'center'}}>
+    <View style={{width: 4, height: 60, backgroundColor: OR, position: 'absolute', top: 0}} />
+    <View style={{width: 170, backgroundColor: '#fff', borderRadius: 14, padding: 14, alignItems: 'center', transform: [{rotate: '-4deg'}], marginTop: 30}}>
+      <Text style={{fontFamily: F.xb, fontSize: 11, letterSpacing: 2, color: OR}}>GITEX GLOBAL</Text>
+      <Text style={{fontFamily: F.xb, fontSize: 18, color: '#111', marginTop: 8}}>KARIM NASSER</Text>
+      <Text style={{fontFamily: F.m, fontSize: 11, color: '#555'}}>Falcon Logistics</Text>
+      <View style={{marginTop: 10, width: 70, height: 70, backgroundColor: '#111', borderRadius: 4, padding: 6, flexDirection: 'row', flexWrap: 'wrap', gap: 3}}>{Array.from({length: 25}).map((_, i) => <View key={i} style={{width: 8.6, height: 8.6, backgroundColor: (i * 7) % 3 ? '#fff' : '#111'}} />)}</View>
+      <Text style={{fontFamily: F.b, fontSize: 9, color: '#fff', backgroundColor: '#111', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 4, marginTop: 10, overflow: 'hidden'}}>VISITOR</Text>
+    </View>
   </View>;
 }
 

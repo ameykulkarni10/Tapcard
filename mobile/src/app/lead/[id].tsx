@@ -64,7 +64,7 @@ export default function Lead(){
       </Row>
       <CardFace p={leadCard(k)} />
       <Row style={{justifyContent: 'center', gap: 6, marginTop: 12}}>
-        {Object.keys(FUN).map(id => <Pressable key={id} accessibilityLabel={'Card style ' + FUN[id].label} onPress={() => { tap(); update(k.id, {style: id}); }}
+        {Object.keys(FUN).filter(x => FUN[x].layout !== 'classic').filter((x, i) => i % 3 === 0 || x === leadStyle(k)).slice(0, 14).map(id => <Pressable key={id} accessibilityLabel={'Card style ' + FUN[id].label} onPress={() => { tap(); update(k.id, {style: id}); }}
           style={{width: 18, height: 18, borderRadius: 9, backgroundColor: FUN[id].bg, borderWidth: 2, borderColor: leadStyle(k) === id ? c.ink : 'transparent'}} />)}
       </Row>
       <Row style={{marginTop: 18, alignItems: 'flex-end'}}>

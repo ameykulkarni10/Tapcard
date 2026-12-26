@@ -26,7 +26,7 @@ const MIC = 'M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 11a7 7 0 0 
 
 export default function MeetingScreen(){
   useKeepAwake();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, demo } = useLocalSearchParams<{ id?: string; demo?: string }>();
   const c = useColors(), insets = useSafeAreaInsets(), toast = useToast();
   const contacts = useApp(s => s.contacts), prefs = useApp(s => s.prefs), setPrefs = useApp(s => s.setPrefs), me = useApp(s => s.cards[s.active]);
   const update = useApp(s => s.updateContact), addContact = useApp(s => s.addContact), ev = useApp(s => s.event);
@@ -39,16 +39,44 @@ export default function MeetingScreen(){
   const lang = prefs.lang || 'en-US';
   const contact = contacts.find(k => k.id === who) || null;
 
+  // Store screenshots only: opened with ?demo=1, shows a sample summary
+  useEffect(() => {
+    if(demo !== '1') return;
+    const k = contacts[0];
+    const t = ['We are planning a medical conference in March for around 800 delegates', 'We need three halls and catering for two days', 'Our budget is about AED 450,000 and it needs board approval', 'I will send you a proposal by Tuesday', 'Please share the floor plans and the catering menu', 'We would like to confirm before the end of the month'].join('\n');
+    if(k) setWho(k.id); setSecs(426); setText(t); setSum(localSummary(t, k || null, 426, me?.name)); setPhase('done');
+  }, [demo]);
   // timer + pulse
   useEffect(() => { if(phase !== 'rec' || paused) return; const t = setInterval(() => setSecs(s => s + 1), 1000); return () => clearInterval(t); }, [phase, paused]);
   useEffect(() => { const l = Animated.loop(Animated.timing(pulse, {toValue: 1, duration: 1600, easing: Easing.out(Easing.quad), useNativeDriver: true})); if(phase === 'rec' && !paused) l.start(); else { l.stop(); pulse.setValue(0); } return () => l.stop(); }, [phase, paused]);
   useEffect(() => () => { live.current = false; try{ ExpoSpeechRecognitionModule.abort(); }catch(e){} }, []);
 
+  // Android: use Google's speech service when it's installed (some phones default to one that can't do live
+  // transcripts), and fall back to the next service if one refuses. Continuous listening needs Android 13+.
+  const svc = useRef<string | undefined>(undefined), tried = useRef<string[]>([]);
+  const [svcName, setSvcName] = useState('');
+  const pickService = () => {
+    if(Platform.OS !== 'android') return undefined;
+    let list: string[] = [];
+    try{ list = ExpoSpeechRecognitionModule.getSpeechRecognitionServices() || []; }catch(e){}
+    const pref = ['com.google.android.googlequicksearchbox', 'com.google.android.as', 'com.google.android.tts'];
+    return [...pref.filter(x => list.includes(x)), ...list.filter(x => !pref.includes(x))].find(x => !tried.current.includes(x));
+  };
+  const nameOf = (pkg?: string) => !pkg ? 'phone default' : pkg.includes('googlequicksearchbox') ? 'Google' : pkg === 'com.google.android.as' ? 'Google on-device' : pkg.includes('samsung') ? 'Samsung' : pkg.split('.').slice(-2).join('.');
+  const continuous = Platform.OS !== 'android' || Number(Platform.Version) >= 33;
   const listen = () => {
     try{
-      ExpoSpeechRecognitionModule.start({lang, interimResults: true, continuous: true, addsPunctuation: true, volumeChangeEventOptions: {enabled: true, intervalMillis: 120},
-        androidIntentOptions: {EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 6000, EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS: 6000} as any});
-    }catch(e){ setErr('Live transcript couldn\'t start on this phone.'); }
+      ExpoSpeechRecognitionModule.start({lang, interimResults: true, continuous, maxAlternatives: 1,
+        volumeChangeEventOptions: {enabled: true, intervalMillis: 120},
+        ...(Platform.OS === 'ios' ? {addsPunctuation: true} : {}),
+        ...(svc.current ? {androidRecognitionServicePackage: svc.current} : {})});
+    }catch(e: any){ setErr('Live transcript couldn\'t start: ' + (e?.message || 'unknown error')); }
+  };
+  const nextService = () => {
+    if(Platform.OS !== 'android') return false;
+    if(svc.current) tried.current.push(svc.current);
+    const n = pickService(); if(!n) return false;
+    svc.current = n; setSvcName(nameOf(n)); return true;
   };
   useSpeechRecognitionEvent('result', e => {
     fails.current = 0; setErr('');
@@ -57,9 +85,13 @@ export default function MeetingScreen(){
     setTimeout(() => scroller.current?.scrollToEnd({animated: true}), 50);
   });
   useSpeechRecognitionEvent('volumechange', e => { Animated.timing(level, {toValue: Math.max(0, Math.min(1, (e.value + 1) / 10)), duration: 110, useNativeDriver: true}).start(); });
+  useSpeechRecognitionEvent('start', () => { setErr(''); });
   useSpeechRecognitionEvent('error', e => {
     if(e.error === 'no-speech' || e.error === 'aborted' || e.error === 'speech-timeout') return;
-    fails.current++; setErr(ERR[e.error] || 'Live transcript error: ' + e.error);
+    fails.current++;
+    // This service refused: try the next one on the phone
+    if(['service-not-allowed', 'language-not-supported', 'client', 'busy', 'too-many-requests'].includes(e.error) && fails.current < 6 && nextService()){ setErr('Switching to ' + nameOf(svc.current) + ' speech…'); return; }
+    setErr((ERR[e.error] || 'Live transcript error') + ' (' + e.error + (e.message ? ': ' + e.message : '') + ')');
     if(['not-allowed', 'service-not-allowed', 'language-not-supported'].includes(e.error) || fails.current > 8) live.current = false;
   });
   // The recogniser stops after pauses on some phones: start it again while the meeting is running
@@ -68,7 +100,11 @@ export default function MeetingScreen(){
   const start = async () => {
     const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
     if(!perm.granted){ toast('Allow the microphone to record the meeting', true); return; }
-    tap('medium'); setPhase('rec'); setSecs(0); setParts([]); setInterim(''); setErr(''); fails.current = 0; live.current = true; listen();
+    tried.current = []; svc.current = pickService(); setSvcName(nameOf(svc.current));
+    let avail = true; try{ avail = ExpoSpeechRecognitionModule.isRecognitionAvailable(); }catch(e){}
+    tap('medium'); setPhase('rec'); setSecs(0); setParts([]); setInterim(''); fails.current = 0; live.current = true;
+    setErr(avail ? '' : Platform.OS === 'android' ? 'Speech recognition isn\'t available. Install or enable the Google app and "Speech Recognition & Synthesis" from Google Play, then try again. You can still type notes at the end.' : 'Speech recognition isn\'t available. Turn on Siri & Dictation in Settings.');
+    listen();
   };
   const togglePause = () => {
     tap();
@@ -146,6 +182,7 @@ export default function MeetingScreen(){
       </View>
       <Text style={{fontFamily: F.xb, fontSize: 44, color: '#fff', letterSpacing: -1, fontVariant: ['tabular-nums']}}>{fmtDur(secs)}</Text>
       <Text style={{fontFamily: F.sb, fontSize: 14, color: err ? '#ffb199' : '#a8a8a6', marginTop: 4, textAlign: 'center', paddingHorizontal: 24}}>{paused ? 'Paused' : err || ('Listening' + (contact ? ' · ' + contact.name : '') + ' · live transcript on')}</Text>
+      {Platform.OS === 'android' && !!svcName && <Text style={{fontFamily: F.m, fontSize: 12, color: '#77777a', marginTop: 4}}>Speech service: {svcName}{continuous ? '' : ' · restarts after pauses'}</Text>}
     </View>
     <ScrollView ref={scroller} style={[s.tx]} contentContainerStyle={{padding: 16}}>
       {!parts.length && !interim && <Text style={{color: '#77777a', fontFamily: F.m, fontSize: 15}}>The transcript appears here as you talk…</Text>}
