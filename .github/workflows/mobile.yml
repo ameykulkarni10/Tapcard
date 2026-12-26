@@ -31,7 +31,7 @@ jobs:
         run: |
           APK=android/app/build/outputs/apk/release/app-release.apk
           AAB=android/app/build/outputs/bundle/release/app-release.aab
-          if [ -z "$KS" ]; then cp $APK Tappio-native.apk; echo "SIGNED=no" >> $GITHUB_ENV; exit 0; fi
+          if [ -z "$KS" ]; then cp $APK Tappio-native.apk; cp $AAB Tappio-unsigned.aab; echo "SIGNED=no" >> $GITHUB_ENV; exit 0; fi
           echo "$KS" | base64 -d > ks.jks
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $BT/apksigner sign --ks ks.jks --ks-key-alias tappio --ks-pass pass:$KP --key-pass pass:$KP --out Tappio-native.apk $APK
@@ -49,5 +49,5 @@ jobs:
               --notes "Upload Tappio.aab to Google Play Console. Tappio-native.apk is the same build for direct install." --prerelease
           fi
           gh release delete native-test -y --cleanup-tag 2>/dev/null || true
-          gh release create native-test Tappio-native.apk --title "Tappio native app (test build #${{ github.run_number }})" \
+          gh release create native-test Tappio-native.apk $(ls Tappio-unsigned.aab 2>/dev/null) --title "Tappio native app (test build #${{ github.run_number }})" \
             --notes "React Native test build. Install Tappio-native.apk on an Android phone." --prerelease
