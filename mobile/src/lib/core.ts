@@ -1,7 +1,7 @@
 // Tappio core: card data, link format, vCard, exports and parsers.
 // Kept compatible with the web app, so card links, backups and CSVs work in both.
 
-export const WEB_BASE = 'https://web01labs.com/tappio/c/';
+export const WEB_BASE = 'https://web01labs.com/c/';
 
 export type Card = {
   id: string; label?: string; name?: string; title?: string; org?: string; tel?: string; wa?: string; email?: string; url?: string;
@@ -194,9 +194,17 @@ export function b64d(s: string){
 }
 
 // ---------- card link ----------
-export function pack(p: Partial<Card>){ const o: Record<string, string> = {}; for(const f of F){ const v = (p as any)[f]; if(v && String(v).trim()) o[f] = String(v).trim(); } return b64e(JSON.stringify(o)); }
+// Card links carry the card itself (no server). Version 2 is compact: the values in a fixed order,
+// separated by an invisible character, so links and QR codes stay short. Old JSON links still open.
+const SEP = '\u001f';
+const V2 = ['name','title','org','tel','email','t','wa','url','li','adr','ig','x','bio','na','ta','oa','c1','c2'] as const;
+export function pack(p: Partial<Card>){
+  const vals = V2.map(f => String((p as any)[f] || '').split(SEP).join(' ').trim());
+  while(vals.length && !vals[vals.length - 1]) vals.pop();
+  return b64e(vals.join(SEP));
+}
 export function unpack(code: string): Partial<Card> | null {
-  try{ const o = JSON.parse(b64d(code)); const p: any = {}; for(const f of F) if(typeof o[f] === 'string') p[f] = o[f].slice(0, f === 'bio' ? 200 : 120); return (p.name || p.email || p.tel) ? p : null; }catch(e){ return null; }
+  try{ const raw = b64d(code); const o: any = raw.charAt(0) === '{' ? JSON.parse(raw) : Object.fromEntries(raw.split(SEP).map((v, i) => [V2[i], v]).filter(([k, v]) => k && v)); const p: any = {}; for(const f of F) if(typeof o[f] === 'string') p[f] = o[f].slice(0, f === 'bio' ? 200 : 120); return (p.name || p.email || p.tel) ? p : null; }catch(e){ return null; }
 }
 export const cardLink = (p: Partial<Card>) => WEB_BASE + '#c=' + pack(p);
 export function fromUrl(text: string){ const m = String(text).match(/#c=([A-Za-z0-9_-]+)/); return m ? unpack(m[1]) : null; }

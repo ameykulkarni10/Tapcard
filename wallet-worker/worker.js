@@ -63,7 +63,7 @@ const ls = v => ({defaultValue: {language: 'en-US', value: clip(v, 120)}});
 const clip = (v, n) => String(v || '').trim().slice(0, n);
 
 export function buildObject(card, code, bg, classId, id){
-  const cardLink = SITE + 'c/#c=' + code;
+  const cardLink = 'https://web01labs.com/c/#c=' + code;
   const text = [];
   if(card.tel) text.push({id: 'tel', header: 'Phone', body: clip(card.tel, 40)});
   if(card.email) text.push({id: 'email', header: 'Email', body: clip(card.email, 80)});
@@ -142,7 +142,11 @@ async function sha256hex(s){
 export function unpack(code){
   try{
     const b = atob(code.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((code.length + 3) % 4));
-    const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, ch => ch.charCodeAt(0))));
-    return o && typeof o === 'object' ? o : null;
+    const raw = new TextDecoder().decode(Uint8Array.from(b, ch => ch.charCodeAt(0)));
+    if(raw.charAt(0) === '{'){ const o = JSON.parse(raw); return o && typeof o === 'object' ? o : null; }
+    // compact links: values in a fixed order, separated by \u001f (see mobile/src/lib/core.ts)
+    const V2 = ['name','title','org','tel','email','t','wa','url','li','adr','ig','x','bio','na','ta','oa','c1','c2'];
+    const o = {}; raw.split('\u001f').forEach((v, i) => { if(V2[i] && v) o[V2[i]] = v; });
+    return o;
   }catch(e){ return null; }
 }
