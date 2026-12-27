@@ -21,3 +21,10 @@ returns a "Save to Google Wallet" link. It stores nothing.
 7. Wallet console → **Request publishing access**. Until Google approves, only test accounts added in the console can save passes.
 
 Test locally: `node /tmp/wtest.mjs` style tests sign with a throwaway key and a fake Google API.
+
+## Live setup (Dec 2026)
+
+- Worker: https://tappio-wallet.ameykulkarni10.workers.dev (Cloudflare account ameykulkarni10@gmail.com)
+- Issuer: web01labs, Issuer ID 3388000000023278357
+- Google Cloud project: tappio-wallet; service account tappio-wallet@tappio-wallet.iam.gserviceaccount.com (Wallet console: Developer)
+- Status: demo mode (passes say TEST ONLY) until publishing access is approved
