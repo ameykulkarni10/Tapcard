@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Linking, Platform } from 'react-native';
 import { Card, funOf, pack } from './core';
 
-const CONFIG = 'https://web01labs.com/tappio/wallet.json';
+const CONFIG = 'https://tappio.web01labs.com/wallet.json';
 let endpoint: Promise<string | null> | null = null;
 
 function loadEndpoint(){

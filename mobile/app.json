@@ -92,7 +92,7 @@
     ],
     "experiments": {
       "typedRoutes": false,
-      "baseUrl": "/tappio/app"
+      "baseUrl": "/app"
     }
   }
 }

@@ -7,7 +7,7 @@ import { shareFile, safeName } from '../lib/files';
 import { CardStage } from './cards/Stage';
 import { F, OR } from './theme';
 
-export const SITE = 'https://web01labs.com/tappio/';
+export const SITE = 'https://tappio.web01labs.com/';
 
 export function readHashCard(): Card | null {
   if(Platform.OS !== 'web' || typeof window === 'undefined') return null;

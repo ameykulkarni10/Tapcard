@@ -12,7 +12,7 @@
 // Response: {"url": "https://pay.google.com/gp/v/save/…"}
 
 const API = 'https://walletobjects.googleapis.com/walletobjects/v1';
-const SITE = 'https://web01labs.com/tappio/';
+const SITE = 'https://tappio.web01labs.com/';
 const LOGO = SITE + 'img/icon-512.png';
 const MAX = 4000;                // a packed card is well under this
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -63,7 +63,7 @@ const ls = v => ({defaultValue: {language: 'en-US', value: clip(v, 120)}});
 const clip = (v, n) => String(v || '').trim().slice(0, n);
 
 export function buildObject(card, code, bg, classId, id){
-  const cardLink = 'https://web01labs.com/c/#c=' + code;
+  const cardLink = SITE + 'c/#c=' + code;
   const text = [];
   if(card.tel) text.push({id: 'tel', header: 'Phone', body: clip(card.tel, 40)});
   if(card.email) text.push({id: 'email', header: 'Email', body: clip(card.email, 80)});
